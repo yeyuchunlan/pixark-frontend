@@ -1,10 +1,8 @@
 <template>
   <a-config-provider :locale="zhCN" :theme="themeConfig">
     <div id="app">
-      <!-- key 绑定主题：ant-design-vue 4.x 的组件样式在 setup() 里一次性注册进 cssinjs，
-           已挂载的组件不会随 ConfigProvider 的 algorithm 变化重新取样式，
-           只有重新挂载才会用新主题注册。切换主题会重跑各页 onMounted，属于可接受的代价。 -->
-      <BasicLayout :key="themeStore.isDark ? 'dark' : 'light'" />
+      <!-- 不要给 BasicLayout 加 key：ConfigProvider 支持动态换主题，加了会让切主题重挂载页面，丢掉未提交的上传/表单状态 -->
+      <BasicLayout />
     </div>
   </a-config-provider>
 </template>

@@ -11,6 +11,10 @@
         提交
       </a-button>
     </a-input-group>
+    <div v-if="loading" class="uploading-tip">
+      <a-spin size="small" />
+      <span>正在下载并处理图片，请稍候…</span>
+    </div>
     <div class="img-wrapper">
       <img v-if="picture?.url" :src="picture.url" alt="picture" class="preview-image" />
     </div>
@@ -18,7 +22,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { uploadPictureByUrl } from '@/api/pictureController'
 
@@ -33,8 +37,14 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {})
 
+const emit = defineEmits<{
+  (e: 'update:uploading', value: boolean): void
+}>()
+
 const fileUrl = ref<string>()
 const loading = ref(false)
+
+watch(loading, (value) => emit('update:uploading', value))
 
 /** 通过 URL 上传：调用后端 /picture/upload/url */
 const handleUpload = async () => {
@@ -68,6 +78,15 @@ const handleUpload = async () => {
 <style scoped>
 .url-picture-upload {
   margin-bottom: 16px;
+}
+
+.uploading-tip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  color: var(--color-text-secondary);
+  font-size: 13px;
 }
 
 .img-wrapper {

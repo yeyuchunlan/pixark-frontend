@@ -1,3 +1,4 @@
+import type { AxiosProgressEvent } from 'axios'
 import request from '@/request'
 
 /**
@@ -11,7 +12,11 @@ import request from '@/request'
  * 故采用 multipart/form-data，文件字段名必须为 file，id 作为表单项传递。
  * FormData 的 Content-Type（含 boundary）由浏览器自动设置，无需手动指定
  */
-export async function uploadPicture(body: API.PictureUploadRequest, file: File) {
+export async function uploadPicture(
+  body: API.PictureUploadRequest,
+  file: File,
+  onProgress?: (percent: number) => void,
+) {
   const formData = new FormData()
   formData.append('file', file)
   // 重新上传时携带图片 id
@@ -22,12 +27,26 @@ export async function uploadPicture(body: API.PictureUploadRequest, file: File) 
   if (body.spaceId !== undefined && body.spaceId !== null && body.spaceId !== '') {
     formData.append('spaceId', String(body.spaceId))
   }
-  return request.post<API.BaseResponse<API.PictureVO>>('/picture/upload', formData)
+  return request.post<API.BaseResponse<API.PictureVO>>('/picture/upload', formData, {
+    // 大图上传 + 服务端转 COS 可能超过全局 60 秒，单独放宽
+    timeout: 180000,
+    onUploadProgress: (event: AxiosProgressEvent) => {
+      if (!onProgress || !event.total) {
+        return
+      }
+      onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)))
+    },
+  })
 }
 
 /** 通过 URL 上传图片（可重新上传）POST /picture/upload/url */
 export async function uploadPictureByUrl(body: API.PictureUploadRequest) {
-  return request.post<API.BaseResponse<API.PictureVO>>('/picture/upload/url', body)
+  return request.post<API.BaseResponse<API.PictureVO>>('/picture/upload/url', body, { timeout: 180000 })
+}
+
+/** 获取图片上传限制 GET /picture/upload/config */
+export async function getPictureUploadConfig() {
+  return request.get<API.BaseResponse<API.PictureUploadConfigVO>>('/picture/upload/config')
 }
 
 /** 批量抓取并上传图片（仅管理员）POST /picture/upload/batch */

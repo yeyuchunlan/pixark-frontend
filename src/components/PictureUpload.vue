@@ -1,22 +1,25 @@
 <template>
   <div class="picture-upload">
-    <a-upload-dragger
-      :show-upload-list="false"
-      :custom-request="doUpload"
-      :before-upload="beforeUpload"
-      accept="image/*"
-    >
-      <template v-if="picture?.url">
-        <img :src="picture.url" alt="picture" class="preview-image" />
-      </template>
-      <template v-else>
-        <p class="ant-upload-drag-icon">
-          <InboxOutlined />
-        </p>
-        <p class="ant-upload-text">点击或拖拽图片到此处上传</p>
-        <p class="ant-upload-hint">仅支持图片格式，大小不超过 {{ MAX_SIZE_MB }}MB</p>
-      </template>
-    </a-upload-dragger>
+    <a-spin :spinning="loading" :tip="uploadTip">
+      <a-upload-dragger
+        :show-upload-list="false"
+        :custom-request="doUpload"
+        :before-upload="beforeUpload"
+        :disabled="loading"
+        accept="image/*"
+      >
+        <template v-if="picture?.url">
+          <img :src="picture.url" alt="picture" class="preview-image" />
+        </template>
+        <template v-else>
+          <p class="ant-upload-drag-icon">
+            <InboxOutlined />
+          </p>
+          <p class="ant-upload-text">点击或拖拽图片到此处上传</p>
+          <p class="ant-upload-hint">仅支持图片格式，大小不超过 {{ maxSizeMb }}MB</p>
+        </template>
+      </a-upload-dragger>
+    </a-spin>
     <div v-if="picture?.url" class="tips">点击或拖拽可重新上传替换图片</div>
     <!-- 编辑源是用户本地那份文件，走 URL 上传时父组件会把它清掉，所以这里没有 file 就不显示入口 -->
     <div v-if="file" class="actions">
@@ -27,19 +30,37 @@
       <span class="actions-tip">支持裁剪、旋转</span>
     </div>
 
-    <BasicEditModal v-model:open="showEditModal" :file="file" @confirm="onEditConfirm" />
+    <BasicEditModal
+      v-model:open="showEditModal"
+      :file="file"
+      :max-size-bytes="maxSizeBytes"
+      @confirm="onEditConfirm"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { message } from 'ant-design-vue'
 import { EditOutlined, InboxOutlined } from '@ant-design/icons-vue'
 import BasicEditModal from '@/components/BasicEditModal.vue'
-import { uploadPicture } from '@/api/pictureController'
+import { getPictureUploadConfig, uploadPicture } from '@/api/pictureController'
 
-// 与后端 FilePictureUpload.validPicture 的限制保持一致
-const MAX_SIZE_MB = 5
+// 后端未返回配置时用默认值，后端仍会兜底校验
+const DEFAULT_MAX_SIZE_BYTES = 15 * 1024 * 1024
+const maxSizeBytes = ref(DEFAULT_MAX_SIZE_BYTES)
+const maxSizeMb = computed(() => Math.round(maxSizeBytes.value / 1024 / 1024))
+
+onMounted(async () => {
+  try {
+    const res = await getPictureUploadConfig()
+    if (res.data.code === 0 && res.data.data?.maxFileSizeBytes) {
+      maxSizeBytes.value = res.data.data.maxFileSizeBytes
+    }
+  } catch {
+    // 配置接口失败时保留默认值
+  }
+})
 
 interface Props {
   /** 已有图片（编辑/重新上传场景） */
@@ -56,8 +77,26 @@ interface Props {
 
 const props = withDefaults(defineProps<Props>(), {})
 
+const emit = defineEmits<{
+  (e: 'update:uploading', value: boolean): void
+}>()
+
 const loading = ref(false)
 const showEditModal = ref(false)
+const uploadPercent = ref(0)
+
+watch(loading, (value) => emit('update:uploading', value))
+
+// 进度到 100% 后浏览器上传已结束，剩余时间花在服务端转存 COS
+const uploadTip = computed(() => {
+  if (uploadPercent.value >= 100) {
+    return '图片处理中，请稍候…'
+  }
+  if (uploadPercent.value > 0) {
+    return `上传中 ${uploadPercent.value}%`
+  }
+  return '准备上传…'
+})
 
 /** 上传前校验 */
 const beforeUpload = (file: File) => {
@@ -66,8 +105,8 @@ const beforeUpload = (file: File) => {
     message.error('仅支持上传图片文件')
     return false
   }
-  if (file.size / 1024 / 1024 > MAX_SIZE_MB) {
-    message.error(`图片大小不能超过 ${MAX_SIZE_MB}MB`)
+  if (file.size > maxSizeBytes.value) {
+    message.error(`图片大小不能超过 ${maxSizeMb.value}MB`)
     return false
   }
   return true
@@ -76,8 +115,15 @@ const beforeUpload = (file: File) => {
 /** 调后端 /picture/upload；带 id 即替换，带 spaceId 即上传到空间 */
 const uploadFile = async (file: File, onError?: (e: unknown) => void) => {
   loading.value = true
+  uploadPercent.value = 0
   try {
-    const res = await uploadPicture({ id: props.picture?.id, spaceId: props.spaceId }, file)
+    const res = await uploadPicture(
+      { id: props.picture?.id, spaceId: props.spaceId },
+      file,
+      (percent) => {
+        uploadPercent.value = percent
+      },
+    )
     if (res.data.code === 0 && res.data.data) {
       message.success('图片上传成功')
       props.onSuccess?.(res.data.data)
@@ -90,6 +136,7 @@ const uploadFile = async (file: File, onError?: (e: unknown) => void) => {
     onError?.(e)
   } finally {
     loading.value = false
+    uploadPercent.value = 0
   }
 }
 
@@ -110,6 +157,7 @@ const onEditConfirm = async (edited: File) => {
 .picture-upload :deep(.ant-upload-wrapper .ant-upload-drag) {
   padding: 8px;
 }
+
 
 .preview-image {
   max-width: 100%;

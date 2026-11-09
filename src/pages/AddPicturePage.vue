@@ -17,10 +17,16 @@
                 :file="localFile"
                 :on-file-select="onFileSelect"
                 :on-success="onUploadSuccess"
+                @update:uploading="fileUploading = $event"
               />
             </a-tab-pane>
             <a-tab-pane key="url" tab="URL 上传" force-render>
-              <UrlPictureUpload :picture="picture" :space-id="spaceId" :on-success="onUrlUploadSuccess" />
+              <UrlPictureUpload
+                :picture="picture"
+                :space-id="spaceId"
+                :on-success="onUrlUploadSuccess"
+                @update:uploading="urlUploading = $event"
+              />
             </a-tab-pane>
           </a-tabs>
         </a-col>
@@ -88,7 +94,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { onBeforeRouteLeave, useRoute, useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import PictureUpload from '@/components/PictureUpload.vue'
 import UrlPictureUpload from '@/components/UrlPictureUpload.vue'
@@ -112,6 +118,20 @@ const spaceId = computed(() => (route.query.spaceId as string) || undefined)
 
 // 上传方式：文件上传 / URL 上传
 const uploadType = ref<'file' | 'url'>('file')
+
+// 上传请求不会随路由切换中断，离开前要等它结束
+const fileUploading = ref(false)
+const urlUploading = ref(false)
+const uploading = computed(() => fileUploading.value || urlUploading.value)
+
+// 上传请求不会随路由切换中断；上传中直接拦住，避免用户以为没传成功而重复创建
+onBeforeRouteLeave(() => {
+  if (!uploading.value) {
+    return true
+  }
+  message.warning('图片正在上传，请等待上传完成后再离开')
+  return false
+})
 
 const picture = ref<API.PictureVO>()
 const submitLoading = ref(false)

@@ -48,17 +48,19 @@ interface Props {
   open: boolean
   /** 编辑源：用户本地选中的那份文件（同源，避开 COS 跨域导致 canvas 无法导出） */
   file?: File
+  /** 单文件上传上限（字节），由上传组件传入 */
+  maxSizeBytes?: number
 }
 
-const props = defineProps<Props>()
+const props = withDefaults(defineProps<Props>(), {
+  maxSizeBytes: 15 * 1024 * 1024,
+})
 const emit = defineEmits<{
   (e: 'update:open', v: boolean): void
   /** 导出后的新文件，交给上传组件走既有的替换上传链路 */
   (e: 'confirm', file: File): void
 }>()
 
-// 与后端 FilePictureUpload.validPicture 的限制保持一致
-const MAX_SIZE_MB = 5
 // 证件照常用比例：一寸 295×413、二寸 413×579 都是 5:7
 const RATIOS = [
   { key: 'free', label: '自由', value: NaN },
@@ -152,9 +154,9 @@ const handleOk = () => {
         message.error('图片导出失败，请重试')
         return
       }
-      if (blob.size > MAX_SIZE_MB * 1024 * 1024) {
+      if (blob.size > props.maxSizeBytes) {
         message.error(
-          `编辑后的图片 ${(blob.size / 1024 / 1024).toFixed(1)}MB 超过 ${MAX_SIZE_MB}MB 限制，请缩小裁剪范围或换一张原图`,
+          `编辑后的图片 ${(blob.size / 1024 / 1024).toFixed(1)}MB 超过 ${Math.round(props.maxSizeBytes / 1024 / 1024)}MB 限制，请缩小裁剪范围或换一张原图`,
         )
         return
       }

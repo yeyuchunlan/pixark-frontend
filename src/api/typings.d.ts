@@ -194,6 +194,12 @@ declare namespace API {
     spaceId?: number | string
   }
 
+  /** 图片上传限制 */
+  type PictureUploadConfigVO = {
+    /** 单文件上传上限（字节） */
+    maxFileSizeBytes?: number
+  }
+
   /** 图片审核请求（仅管理员） */
   type PictureReviewRequest = {
     /** id */
