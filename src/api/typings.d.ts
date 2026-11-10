@@ -470,30 +470,18 @@ declare namespace API {
     nameRule?: string
   }
 
-  /** AI 图片编辑任务创建请求 */
+  /** AI 图片编辑任务创建请求（单提示框） */
   type AiImageEditCreateRequest = {
     /** 要编辑的图片 id */
     pictureId: number | string
-    /** 编辑功能，取值见后端 AiImageEditFunctionEnum */
-    function: string
-    /** 提示词，留空由后端补该功能的默认指令，最长 800 字符 */
-    prompt?: string
-    /** 向上扩展比例，仅扩图使用，[1.0, 2.0] */
-    topScale?: number
-    /** 向下扩展比例，仅扩图使用，[1.0, 2.0] */
-    bottomScale?: number
-    /** 向左扩展比例，仅扩图使用，[1.0, 2.0] */
-    leftScale?: number
-    /** 向右扩展比例，仅扩图使用，[1.0, 2.0] */
-    rightScale?: number
-    /** 图像修改幅度，仅全局风格化/指令编辑使用，[0.0, 1.0] */
-    strength?: number
-    /** 超分放大倍数，仅图像超分使用，1~4 */
-    upscaleFactor?: number
-    /** 输入图是否为线稿，仅线稿生图使用 */
-    isSketch?: boolean
-    /** 涂抹蒙版图像（base64 或 data URI），仅局部重绘使用 */
-    maskImage?: string
+    /** 编辑指令，必填，最长 800 字符 */
+    prompt: string
+    /** 是否开启提示词智能改写，留空默认 true */
+    promptExtend?: boolean
+    /** 是否开启思考模式，留空默认 true；promptExtend=false 时后端强制 false */
+    enableThinking?: boolean
+    /** 排除内容（反向提示词），留空使用后端默认词，最长 500 字符 */
+    negativePrompt?: string
   }
 
   /** AI 图片编辑结果保存请求（结果地址由服务端按 taskId 取回，前端不传） */
@@ -524,32 +512,6 @@ declare namespace API {
   type AiImageEditQuotaVO = {
     /** 剩余可提交次数，取自 user.aiQuota，用完需联系管理员发放（不按天重置） */
     remaining?: number
-  }
-
-  /** AI 风格化预设风格 */
-  type AiImageEditStyleVO = {
-    /** 所属功能：stylization_all / stylization_local */
-    function?: string
-    /** 风格名称 */
-    styleName?: string
-    /** 提示词模板，局部风格化含 %s 占位，需替换后再提交 */
-    promptTemplate?: string
-  }
-
-  /** AI 编辑底图（base64），供本地画布绘制涂抹蒙版 */
-  type AiImageEditBaseImageVO = {
-    /** 图片 id */
-    pictureId?: number | string
-    /** 形如 data:image/png;base64,xxx 的完整 data URI */
-    dataUrl?: string
-    /** 原图宽度（蒙版分辨率必须与之一致） */
-    picWidth?: number
-    /** 原图高度 */
-    picHeight?: number
-    /** 原图格式 */
-    picFormat?: string
-    /** 原图字节数 */
-    picSize?: number
   }
 
   // -------------------- 空间模块 --------------------

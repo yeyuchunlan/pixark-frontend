@@ -149,12 +149,3 @@ export async function getAiImageEditQuota() {
   return request.get<API.BaseResponse<API.AiImageEditQuotaVO>>('/picture/ai/edit/quota')
 }
 
-/** 查询风格化功能的预设风格清单 GET /picture/ai/edit/styles */
-export async function listAiImageEditStyles(params: { function?: string }) {
-  return request.get<API.BaseResponse<API.AiImageEditStyleVO[]>>('/picture/ai/edit/styles', { params })
-}
-
-/** 取原图 base64 底图，供本地画布画涂抹蒙版（只读、不消耗日额度）GET /picture/ai/edit/base_image */
-export async function getAiImageEditBaseImage(params: { pictureId: number | string }) {
-  return request.get<API.BaseResponse<API.AiImageEditBaseImageVO>>('/picture/ai/edit/base_image', { params })
-}

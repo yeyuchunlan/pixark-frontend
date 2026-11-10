@@ -2,7 +2,7 @@
   <a-modal
     :open="open"
     title="AI 图片编辑"
-    width="900px"
+    width="760px"
     :mask-closable="false"
     @update:open="(value: boolean) => emit('update:open', value)"
   >
@@ -25,114 +25,56 @@
     <a-alert v-if="errorText" type="error" show-icon class="status-alert" :message="errorText" />
     <a-alert v-else-if="phase === 'polling'" type="info" show-icon class="status-alert">
       <template #message>
-        {{ statusText }}，已等待 {{ waitedSeconds }} 秒（通常 5~15 秒出图，排队时更久）
+        {{ statusText }}，已等待 {{ waitedSeconds }} 秒（通常 30~90 秒出图，排队时更久）
       </template>
     </a-alert>
 
     <a-form layout="vertical" class="edit-form">
-      <a-form-item label="编辑功能">
-        <a-select
-          v-model:value="formData.function"
-          :options="AI_EDIT_FUNCTION_OPTIONS"
-          :disabled="formDisabled"
-        />
-        <div class="func-desc">{{ currentFunction.desc }}</div>
-      </a-form-item>
-
-      <template v-if="currentFunction.hasStyles">
-        <a-form-item label="预设风格">
-          <a-select
-            v-model:value="formData.styleTemplate"
-            :options="styleOptions"
-            :loading="styleLoading"
-            :disabled="formDisabled"
-            allow-clear
-            placeholder="选择一种风格"
-          />
-        </a-form-item>
-        <a-form-item v-if="currentFunction.needObject" label="作用对象">
-          <a-input
-            v-model:value="formData.promptObject"
-            :disabled="formDisabled"
-            placeholder="画面里要变换的物体，如：房子、桌上的杯子"
-          />
-        </a-form-item>
-        <a-form-item v-if="finalPrompt" label="提示词预览">
-          <span class="prompt-preview">{{ finalPrompt }}</span>
-        </a-form-item>
-      </template>
-
-      <a-form-item v-if="currentFunction.param === 'expand'" label="扩展比例">
-        <div v-for="direction in AI_EDIT_SCALE_DIRECTIONS" :key="direction.key" class="scale-row">
-          <span class="scale-label">{{ direction.label }}</span>
-          <a-slider
-            v-model:value="formData[direction.key]"
-            :min="AI_EDIT_SCALE_MIN"
-            :max="AI_EDIT_SCALE_MAX"
-            :step="AI_EDIT_SCALE_STEP"
-            :disabled="formDisabled"
-            class="scale-slider"
-          />
-          <span class="scale-value">{{ formData[direction.key].toFixed(1) }} 倍</span>
-        </div>
-        <div class="scale-tip">1.0 倍表示该方向不扩展，至少需要一个方向大于 1.0 倍</div>
-      </a-form-item>
-
-      <a-form-item v-if="currentFunction.param === 'strength'" label="修改幅度">
-        <div class="scale-row">
-          <a-slider
-            v-model:value="formData.strength"
-            :min="AI_EDIT_STRENGTH_MIN"
-            :max="AI_EDIT_STRENGTH_MAX"
-            :step="AI_EDIT_STRENGTH_STEP"
-            :disabled="formDisabled"
-            class="scale-slider"
-          />
-          <span class="scale-value">{{ formData.strength.toFixed(2) }}</span>
-        </div>
-        <div class="scale-tip">越接近 0 越像原图，越接近 1 对原图改动越大，默认 0.50</div>
-      </a-form-item>
-
-      <a-form-item v-if="currentFunction.param === 'upscale'" label="放大倍数">
-        <a-input-number
-          v-model:value="formData.upscaleFactor"
-          :min="AI_EDIT_UPSCALE_MIN"
-          :max="AI_EDIT_UPSCALE_MAX"
-          :precision="0"
-          :disabled="formDisabled"
-          style="width: 120px"
-        />
-        <div class="scale-tip">1 表示只做高清处理不放大，2~4 倍会明显变清晰但更耗时</div>
-      </a-form-item>
-
-      <a-form-item v-if="currentFunction.param === 'sketch'" label="输入图是否为线稿">
-        <a-switch v-model:checked="formData.isSketch" :disabled="formDisabled" />
-        <div class="scale-tip">
-          打开表示这张图本身就是线稿，直接按它生成；关闭则先提取线稿再生成
-        </div>
-      </a-form-item>
-
-      <a-form-item v-if="currentFunction.needMask" label="涂抹区域">
-        <AiMaskPainter
-          v-model:mask="formData.maskImage"
-          :picture-id="String(picture.id)"
-          :disabled="formDisabled"
-        />
-      </a-form-item>
-
-      <a-form-item v-if="!currentFunction.hasStyles" label="提示词">
+      <a-form-item label="提示词" required>
         <a-textarea
           v-model:value="formData.prompt"
           :maxlength="AI_EDIT_PROMPT_MAX_LENGTH"
-          :auto-size="{ minRows: 2, maxRows: 4 }"
+          :auto-size="{ minRows: 3, maxRows: 6 }"
           :disabled="formDisabled"
           show-count
-          :placeholder="promptPlaceholder"
+          placeholder="例如：把背景换成海边日落，人物保持不变"
         />
       </a-form-item>
 
+      <a-collapse v-model:activeKey="advancedActiveKey" ghost class="advanced-collapse">
+        <a-collapse-panel key="advanced" header="高级设置">
+          <a-form-item label="提示词增强">
+            <div class="switch-row">
+              <a-switch v-model:checked="advanced.promptExtend" :disabled="formDisabled" />
+              <span class="field-tip">短提示词自动补全细节</span>
+            </div>
+          </a-form-item>
+          <a-form-item label="高质量模式（更慢）">
+            <div class="switch-row">
+              <a-switch
+                v-model:checked="advanced.enableThinking"
+                :disabled="formDisabled || !advanced.promptExtend"
+              />
+              <span class="field-tip">
+                {{ advanced.promptExtend ? '先思考再出图，细节更好' : '需先开启提示词增强' }}
+              </span>
+            </div>
+          </a-form-item>
+          <a-form-item label="排除内容（可选）">
+            <a-textarea
+              v-model:value="advanced.negativePrompt"
+              :maxlength="AI_EDIT_NEGATIVE_PROMPT_MAX_LENGTH"
+              :auto-size="{ minRows: 2, maxRows: 3 }"
+              :disabled="formDisabled"
+              show-count
+              placeholder="例如：水印、文字、模糊"
+            />
+          </a-form-item>
+        </a-collapse-panel>
+      </a-collapse>
+
       <a-form-item label="图片名称">
-        <a-input v-model:value="formData.picName" placeholder="留空自动生成" />
+        <a-input v-model:value="formData.picName" placeholder="留空自动生成" :disabled="formDisabled" />
       </a-form-item>
     </a-form>
 
@@ -199,32 +141,19 @@ import {
   createAiImageEditTask,
   getAiImageEditQuota,
   getAiImageEditTask,
-  listAiImageEditStyles,
   saveAiImageEditResult,
 } from '@/api/pictureController'
-import AiMaskPainter from '@/components/AiMaskPainter.vue'
 import {
-  AI_EDIT_DEFAULT_FUNCTION,
-  AI_EDIT_DEFAULT_SCALES,
-  AI_EDIT_DEFAULT_STRENGTH,
-  AI_EDIT_FUNCTION_OPTIONS,
+  AI_EDIT_ADVANCED_DEFAULTS,
+  AI_EDIT_ADVANCED_STORAGE_KEY,
+  AI_EDIT_MAX_SIDE_PIXEL,
+  AI_EDIT_MIN_SIDE_PIXEL,
+  AI_EDIT_NEGATIVE_PROMPT_MAX_LENGTH,
   AI_EDIT_POLL_INTERVAL_MS,
   AI_EDIT_POLL_MAX_TIMES,
   AI_EDIT_PROMPT_MAX_LENGTH,
-  AI_EDIT_PROMPT_PLACEHOLDER,
-  AI_EDIT_SCALE_DIRECTIONS,
-  AI_EDIT_SCALE_MAX,
-  AI_EDIT_SCALE_MIN,
-  AI_EDIT_SCALE_STEP,
-  AI_EDIT_MIN_SIDE_PIXEL,
-  AI_EDIT_MAX_SIDE_PIXEL,
-  AI_EDIT_STRENGTH_MAX,
-  AI_EDIT_STRENGTH_MIN,
-  AI_EDIT_STRENGTH_STEP,
   AI_EDIT_TASK_STATUS,
-  AI_EDIT_UPSCALE_MAX,
-  AI_EDIT_UPSCALE_MIN,
-  getAiEditFunctionMeta,
+  type AiEditAdvancedSettings,
 } from '@/constants/aiImageEdit'
 
 type EditPhase = 'idle' | 'polling' | 'success' | 'failed'
@@ -249,17 +178,11 @@ const emit = defineEmits<{
 
 const phase = ref<EditPhase>('idle')
 const formData = reactive({
-  function: AI_EDIT_DEFAULT_FUNCTION as string,
   prompt: '',
-  styleTemplate: '',
-  promptObject: '',
-  maskImage: '',
   picName: '',
-  strength: AI_EDIT_DEFAULT_STRENGTH,
-  upscaleFactor: AI_EDIT_UPSCALE_MIN,
-  isSketch: false,
-  ...AI_EDIT_DEFAULT_SCALES,
 })
+const advanced = reactive<AiEditAdvancedSettings>({ ...AI_EDIT_ADVANCED_DEFAULTS })
+const advancedActiveKey = ref<string[]>([])
 
 const taskId = ref('')
 const statusText = ref('排队中')
@@ -270,18 +193,13 @@ const creating = ref(false)
 const querying = ref(false)
 const savingMode = ref<'' | 'new' | 'replace'>('')
 const quota = ref<API.AiImageEditQuotaVO>()
-const styleOptions = ref<{ label: string; value: string }[]>([])
-const styleLoading = ref(false)
 
 let timerId: number | undefined
-/** 风格清单是后端硬编码的固定内容，切回来不必重复请求 */
-const styleCache: Record<string, { label: string; value: string }[]> = {}
 
-const currentFunction = computed(() => getAiEditFunctionMeta(formData.function))
 const formDisabled = computed(() => phase.value === 'polling')
 const waitedSeconds = computed(() => Math.round(pollTimes.value * (AI_EDIT_POLL_INTERVAL_MS / 1000)))
 const quotaUsedUp = computed(() => (quota.value?.remaining ?? -1) === 0)
-const createDisabled = computed(() => quotaUsedUp.value || !props.picture.id)
+const createDisabled = computed(() => quotaUsedUp.value || !props.picture.id || !formData.prompt.trim())
 const quotaTip = computed(() => {
   if (!quota.value) return '剩余额度：未知'
   const remaining = quota.value.remaining ?? 0
@@ -289,26 +207,37 @@ const quotaTip = computed(() => {
   const base = `剩余额度 ${remaining} 次`
   return phase.value === 'idle' || phase.value === 'failed' ? `${base}，每次生成消耗 1 次` : base
 })
-const promptPlaceholder = computed(() =>
-  currentFunction.value.promptRequired
-    ? '描述期望的画面，该功能必须由你填写'
-    : '描述期望的画面，留空则由系统使用默认指令',
-)
-/** 风格化功能把模板（+作用对象）拼成提示词，其余功能直接用输入框内容 */
-const finalPrompt = computed(() => {
-  if (!currentFunction.value.hasStyles) {
-    return formData.prompt.trim()
-  }
-  if (!formData.styleTemplate) return ''
-  if (!currentFunction.value.needObject) return formData.styleTemplate
-  const target = formData.promptObject.trim()
-  return target ? formData.styleTemplate.replace(AI_EDIT_PROMPT_PLACEHOLDER, target) : ''
-})
 const resultPlaceholder = computed(() => {
   if (phase.value === 'polling') return '生成中…'
   if (phase.value === 'failed') return '本次未生成结果'
-  return '点击「生成」开始 AI 编辑'
+  return '输入提示词后点击「生成」开始 AI 编辑'
 })
+
+/** 高级设置存 localStorage，改一次下次默认沿用 */
+const loadAdvanced = () => {
+  try {
+    const raw = localStorage.getItem(AI_EDIT_ADVANCED_STORAGE_KEY)
+    if (!raw) return
+    const parsed = JSON.parse(raw)
+    advanced.promptExtend = parsed.promptExtend ?? AI_EDIT_ADVANCED_DEFAULTS.promptExtend
+    advanced.enableThinking = parsed.enableThinking ?? AI_EDIT_ADVANCED_DEFAULTS.enableThinking
+    advanced.negativePrompt = parsed.negativePrompt ?? AI_EDIT_ADVANCED_DEFAULTS.negativePrompt
+  } catch {
+    // 解析失败就用默认值，不阻塞弹窗
+  }
+}
+loadAdvanced()
+watch(
+  advanced,
+  () => {
+    try {
+      localStorage.setItem(AI_EDIT_ADVANCED_STORAGE_KEY, JSON.stringify(advanced))
+    } catch {
+      // 隐私模式等写入失败时忽略
+    }
+  },
+  { deep: true },
+)
 
 const stopPolling = () => {
   if (timerId !== undefined) {
@@ -324,44 +253,6 @@ const fetchQuota = async () => {
   } catch {
     // 额度仅用于展示，取不到时不拦截用户操作，提交任务时后端仍会校验
     quota.value = undefined
-  }
-}
-
-const loadStyles = async (value: string) => {
-  const cached = styleCache[value]
-  if (cached) {
-    styleOptions.value = cached
-    return
-  }
-  styleLoading.value = true
-  try {
-    const res = await listAiImageEditStyles({ function: value })
-    const options = (res.data.data ?? []).map((item) => ({
-      label: item.styleName ?? '',
-      value: item.promptTemplate ?? '',
-    }))
-    styleCache[value] = options
-    styleOptions.value = options
-    if (!options.length) {
-      message.warning('该功能暂无可用风格')
-    }
-  } catch (e: any) {
-    styleOptions.value = []
-    message.error('风格清单加载失败：' + (e?.message ?? '网络异常'))
-  } finally {
-    styleLoading.value = false
-  }
-}
-
-const resetFunctionChoice = (value: string) => {
-  formData.styleTemplate = ''
-  formData.promptObject = ''
-  formData.prompt = ''
-  formData.maskImage = ''
-  if (getAiEditFunctionMeta(value).hasStyles) {
-    loadStyles(value)
-  } else {
-    styleOptions.value = []
   }
 }
 
@@ -384,7 +275,7 @@ const applyTask = (task?: API.AiImageEditTaskVO): boolean => {
   }
   if (status === AI_EDIT_TASK_STATUS.FAILED || status === AI_EDIT_TASK_STATUS.CANCELED) {
     stopPolling()
-    errorText.value = (task.failReason || '任务失败，请调整参数后重试') + '（本次消耗的额度已退还）'
+    errorText.value = (task.failReason || '任务失败，请调整提示词后重试') + '（本次消耗的额度已退还）'
     phase.value = 'failed'
     // 后端在返回失败状态时已退还额度，刷新一次让上面的余量对上
     fetchQuota()
@@ -430,35 +321,18 @@ const startPolling = (id: string) => {
   schedulePoll()
 }
 
-/** 只提交当前功能用得上的参数：蒙版传给非蒙版功能会被后端直接拒绝，多余参数也会被静默忽略 */
-const buildCreatePayload = (): API.AiImageEditCreateRequest => {
-  const meta = currentFunction.value
-  const payload: API.AiImageEditCreateRequest = {
-    pictureId: props.picture.id,
-    function: meta.value,
-    prompt: finalPrompt.value || undefined,
-  }
-  if (meta.param === 'expand') {
-    payload.topScale = formData.topScale
-    payload.bottomScale = formData.bottomScale
-    payload.leftScale = formData.leftScale
-    payload.rightScale = formData.rightScale
-  } else if (meta.param === 'strength') {
-    payload.strength = formData.strength
-  } else if (meta.param === 'upscale') {
-    payload.upscaleFactor = formData.upscaleFactor
-  } else if (meta.param === 'sketch') {
-    payload.isSketch = formData.isSketch
-  }
-  if (meta.needMask) {
-    payload.maskImage = formData.maskImage
-  }
-  return payload
-}
+const buildCreatePayload = (): API.AiImageEditCreateRequest => ({
+  pictureId: props.picture.id,
+  prompt: formData.prompt.trim(),
+  promptExtend: advanced.promptExtend,
+  // 增强关闭时思考模式不生效，显式传 false 与后端行为一致
+  enableThinking: advanced.promptExtend && advanced.enableThinking,
+  negativePrompt: advanced.negativePrompt.trim() || undefined,
+})
 
 /** 返回错误文案表示本地拦下，空串表示可以继续提交 */
 const validateForm = (): string => {
-  // 尺寸不合规时后端必然拒绝且与功能无关，先在本地挡掉，省一次必失败的往返
+  // 尺寸不合规时后端必然拒绝，先在本地挡掉，省一次必失败的往返
   const { picWidth, picHeight } = props.picture
   const badSize =
     !picWidth ||
@@ -470,15 +344,7 @@ const validateForm = (): string => {
   if (badSize) {
     return `这张图 ${picWidth || '?'}×${picHeight || '?'}，AI 编辑要求宽高均在 ${AI_EDIT_MIN_SIDE_PIXEL}~${AI_EDIT_MAX_SIDE_PIXEL} 像素之间`
   }
-  const meta = currentFunction.value
-  if (meta.param === 'expand') {
-    const expanded = AI_EDIT_SCALE_DIRECTIONS.some((direction) => formData[direction.key] > AI_EDIT_SCALE_MIN)
-    if (!expanded) return '请至少设置一个方向的扩展比例'
-  }
-  if (meta.hasStyles && !formData.styleTemplate) return '请选择一种风格'
-  if (meta.hasStyles && meta.needObject && !formData.promptObject.trim()) return '请填写作用对象'
-  if (meta.promptRequired && !finalPrompt.value) return '该功能需要填写提示词'
-  if (meta.needMask && !formData.maskImage) return '请先涂抹需要编辑的区域'
+  if (!formData.prompt.trim()) return '请先描述你想要的修改'
   return ''
 }
 
@@ -572,14 +438,10 @@ watch(
   { immediate: true },
 )
 
-// 换功能等于换一套参数与提示词，沿用上一功能的输入只会得到答非所问的结果
-watch(() => formData.function, (value) => resetFunctionChoice(value))
-
 // 弹窗实例会被复用（空间页切换图片），换图后旧任务结果已不属于这张图
 watch(
   () => props.picture.id,
   () => {
-    formData.maskImage = ''
     backToForm()
   },
 )
@@ -626,37 +488,29 @@ onBeforeUnmount(stopPolling)
   margin-top: 16px;
 }
 
-.func-desc,
-.scale-tip {
-  margin-top: 4px;
-  color: var(--color-text-tertiary);
-  font-size: 12px;
+.advanced-collapse {
+  margin-bottom: 8px;
 }
 
-.scale-row {
+.advanced-collapse :deep(.ant-collapse-header) {
+  padding: 4px 0 !important;
+  color: var(--color-text-secondary) !important;
+  font-size: 13px;
+}
+
+.advanced-collapse :deep(.ant-collapse-content-box) {
+  padding: 8px 0 0 !important;
+}
+
+.switch-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
 }
 
-.scale-label {
-  width: 40px;
-  color: var(--color-text-secondary);
-}
-
-.scale-slider {
-  flex: 1;
-}
-
-.scale-value {
-  width: 56px;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-
-.prompt-preview {
-  color: var(--color-text-secondary);
-  word-break: break-all;
+.field-tip {
+  color: var(--color-text-tertiary);
+  font-size: 12px;
 }
 
 .footer {
