@@ -613,6 +613,28 @@ onBeforeUnmount(() => {
   .back-top {
     bottom: calc(72px + env(safe-area-inset-bottom));
   }
+
+  /* 标签移动端单行横滑，与分类行同语言，避免折行挤占首屏 */
+  .tag-row {
+    align-items: center;
+  }
+
+  .filter-chips {
+    flex: 1;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .filter-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .chip.small {
+    flex: none;
+  }
 }
 
 /* 游客触限：图墙末尾一行登录引导 */
