@@ -9,19 +9,23 @@
     </a-layout-content>
     <a-layout-footer class="footer">
       <div class="footer-inner">
-        <div class="footer-brand" @click="router.push('/')">
-          <img class="footer-wordmark on-light" src="/brand/logo-wordmark-dark.svg" alt="PixArk.cloud" />
-          <img class="footer-wordmark on-dark" src="/brand/logo-wordmark-light.svg" alt="" aria-hidden="true" />
+        <div class="footer-main">
+          <div class="footer-brand" @click="router.push('/')">
+            <img class="footer-wordmark on-light" src="/brand/logo-wordmark-dark.svg" alt="PixArk.cloud" />
+            <img class="footer-wordmark on-dark" src="/brand/logo-wordmark-light.svg" alt="" aria-hidden="true" />
+          </div>
+          <p class="footer-tagline">Your Visual Universe · 用像素，承载无限的想象。</p>
         </div>
-        <p class="footer-tagline">Your Visual Universe · 用像素，承载无限的想象。</p>
-        <p class="footer-copy">© 2026 PixArk.cloud. All rights reserved.</p>
-        <p class="footer-source">
-          部分图片素材来自
-          <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer">Pixabay</a>
-          和
-          <a href="https://www.pexels.com/" target="_blank" rel="noopener noreferrer">Pexels</a>
-        </p>
-        <p class="footer-filing">
+        <p class="footer-legal">
+          <span>© 2026 PixArk.cloud. All rights reserved.</span>
+          <span class="footer-sep" aria-hidden="true">·</span>
+          <span>
+            部分图片素材来自
+            <a href="https://pixabay.com/" target="_blank" rel="noopener noreferrer">Pixabay</a>
+            和
+            <a href="https://www.pexels.com/" target="_blank" rel="noopener noreferrer">Pexels</a>
+          </span>
+          <span class="footer-sep" aria-hidden="true">·</span>
           <a
             href="https://beian.miit.gov.cn/"
             target="_blank"
@@ -94,7 +98,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onSearchShortcut))
 .footer-inner {
   max-width: var(--page-max-width);
   margin: 0 auto;
-  text-align: center;
+}
+
+/* 品牌与标语一行、版权/来源/备案一行：原来五段竖排堆叠，视觉上像一列链接 */
+.footer-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
 }
 
 .footer-brand {
@@ -129,37 +141,34 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onSearchShortcut))
 }
 
 .footer-tagline {
-  margin: 10px 0 4px;
+  margin: 0;
   font-size: 13px;
   color: var(--color-text-secondary);
 }
 
-.footer-copy {
-  margin: 0;
-  font-size: 12px;
-  color: var(--color-text-tertiary);
-}
-
-.footer-source,
-.footer-filing {
-  margin: 6px 0 0;
+.footer-legal {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  margin: 10px 0 0;
   font-size: 12px;
   line-height: 1.6;
-}
-
-.footer-source a,
-.footer-filing a {
   color: var(--color-text-tertiary);
-  text-decoration: none;
 }
 
-.footer-source a:hover,
-.footer-source a:focus-visible,
-.footer-filing a:hover,
-.footer-filing a:focus-visible {
+.footer-legal a {
+  color: var(--color-text-tertiary);
+}
+
+.footer-legal a:hover,
+.footer-legal a:focus-visible {
   color: var(--color-text-secondary);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+}
+
+.footer-sep {
+  color: var(--color-text-disabled);
 }
 
 /* 移动端：收窄页边距，底部给 Tab Bar 让位（含安全区） */
