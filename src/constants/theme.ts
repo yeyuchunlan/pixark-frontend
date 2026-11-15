@@ -9,6 +9,10 @@
  */
 export const THEME_SEED = {
   colorPrimary: '#17191D',
+  // 链接跟品牌走石墨色，不用 antd 默认蓝；下划线辨识度在 styles/global.css 补
+  colorLink: '#202124',
+  colorLinkHover: '#17191D',
+  colorLinkActive: '#000000',
   borderRadius: 8,
   fontFamily:
     "-apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Helvetica Neue', Helvetica, Arial, sans-serif",
@@ -23,6 +27,9 @@ export const THEME_SEED_DARK = {
   ...THEME_SEED,
   colorPrimary: '#E8E9EB',
   colorTextLightSolid: 'rgba(0, 0, 0, 0.88)',
+  colorLink: 'rgba(255, 255, 255, 0.88)',
+  colorLinkHover: '#FFFFFF',
+  colorLinkActive: 'rgba(255, 255, 255, 0.65)',
 } as const
 
 /** 主题偏好的 localStorage key */

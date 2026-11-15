@@ -1,0 +1,34 @@
+/**
+ * 元素级全局默认：链接下划线辨识度 + 随主题翻转的滚动条。
+ * 链接颜色本身由 theme.ts 的 colorLink 种子管，这里不写颜色。
+ * 顶栏/抽屉导航自带样式与下划线语义，排除在外。
+ */
+a:not(.nav-link):not(.drawer-link) {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* 滚动条用品牌灰阶，暗色下不再露出系统浅色滚动条；
+   各横滑行（分类/标签/导航）自己的隐藏规则优先级更高，不受影响 */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-text-placeholder) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  border-radius: 5px;
+  background: var(--color-border);
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background: var(--color-text-placeholder);
+}

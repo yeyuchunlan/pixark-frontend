@@ -81,6 +81,7 @@
         :loading="loading"
         :loading-more="loadingMore"
         :has-more="hasMore"
+        :empty-text="isFiltering ? '没有符合筛选的图片' : '公共图库还没有图片'"
         infinite
         @click="doClickPicture"
         @load-more="onLoadMore"
@@ -391,13 +392,14 @@ onBeforeUnmount(() => {
   margin: 22px auto 0;
   padding: 0 6px 0 18px;
   border-radius: 999px;
+  /* 底固定白、不随主题变（压在深色 hero 上），故内部文字/图标/placeholder 也固定浅色取值，否则暗色白底白字 */
   background: #ffffff;
 }
 
 .search-pill-icon {
   flex: none;
   font-size: 15px;
-  color: var(--color-text-tertiary);
+  color: #9B9EA5;
 }
 
 .search-pill-input {
@@ -409,11 +411,11 @@ onBeforeUnmount(() => {
   background: transparent;
   font-size: 14px;
   font-family: inherit;
-  color: var(--color-text);
+  color: #202124;
 }
 
 .search-pill-input::placeholder {
-  color: var(--color-text-placeholder);
+  color: #B4B6BC;
 }
 
 .search-pill-btn {

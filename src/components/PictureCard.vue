@@ -14,6 +14,8 @@
         :alt="picture.name"
         loading="lazy"
         decoding="async"
+        :class="{ loaded }"
+        @load="loaded = true"
         @error="loadError = true"
       />
       <!-- 加载失败的统一占位：品牌状态插画，不显示破图 -->
@@ -68,6 +70,9 @@ const emit = defineEmits<{ click: [picture: API.PictureVO]; toggleSelect: [id: n
 /** 缩略图加载失败：换成统一占位，同一批数据里只记当前这张 */
 const loadError = ref(false)
 
+/** 加载完成才淡入，COS 大图不突然弹出 */
+const loaded = ref(false)
+
 const onClick = () => emit('click', props.picture)
 
 // PictureVO.id 在生成的类型里是可选的，这里挡一下再往外抛，
@@ -96,7 +101,14 @@ const onToggle = () => {
   display: flex;
   border-radius: var(--radius-md);
   background: var(--color-bg-layout);
+  /* 白底图在浅色页底上边界不可见：仅浅色加 1px 内描边。
+     不是卡片外壳——无底色、无外阴影，暗色下清零 */
+  box-shadow: inset 0 0 0 1px rgba(23, 25, 29, 0.08);
   transition: box-shadow 0.2s ease;
+}
+
+.dark-theme .cover {
+  box-shadow: none;
 }
 
 .cover img {
@@ -105,7 +117,12 @@ const onToggle = () => {
   /* 瓦片宽高来自图片自身比例，cover 在这里只是兜住取整误差，不会真的裁掉画面 */
   object-fit: cover;
   display: block;
-  transition: transform 0.25s ease;
+  opacity: 0;
+  transition: transform 0.25s ease, opacity 0.3s ease;
+}
+
+.cover img.loaded {
+  opacity: 1;
 }
 
 /* 加载失败占位：和图片同高，灰底品牌插画居中 */
@@ -131,7 +148,7 @@ const onToggle = () => {
 }
 
 .picture-card:hover .cover {
-  box-shadow: 0 4px 14px var(--color-shadow-header);
+  box-shadow: inset 0 0 0 1px rgba(23, 25, 29, 0.08), 0 4px 14px var(--color-shadow-header);
 }
 
 /* 暗色下黑影落在近黑底上看不见，hover 改用浅灰描边保持可感知反馈 */
@@ -152,6 +169,10 @@ const onToggle = () => {
 @media (prefers-reduced-motion: reduce) {
   .picture-card:hover .cover img {
     transform: none;
+  }
+
+  .cover img {
+    transition: none;
   }
 }
 

@@ -22,9 +22,18 @@ dayjs.locale('zh-cn')
 const themeStore = useThemeStore()
 
 // 主色随主题翻转：亮色近黑、暗色浅灰（色板本身是黑白灰，算法只负责派生梯度）
+// Button 的硬偏移阴影来自 outline 系派生色；组件级置透明去掉它，
+// 不动全局 controlOutlineWidth，输入框焦点环不受影响
 const themeConfig = computed(() => ({
   token: themeStore.isDark ? { ...THEME_SEED_DARK } : { ...THEME_SEED },
   algorithm: themeStore.isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
+  components: {
+    Button: {
+      controlOutline: 'transparent',
+      controlTmpOutline: 'transparent',
+      colorErrorOutline: 'transparent',
+    },
+  },
 }))
 </script>
 

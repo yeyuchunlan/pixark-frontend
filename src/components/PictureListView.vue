@@ -49,7 +49,29 @@
         </div>
       </div>
 
-      <a-empty v-else-if="!loading" :image="emptyImg" description="暂无图片" />
+      <a-empty v-else-if="!loading" :description="emptyText">
+        <template #image>
+          <!-- 品牌线稿：currentColor 随主题翻，不用静态灰图标 -->
+          <svg
+            class="empty-art"
+            viewBox="0 0 160 120"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <rect x="30" y="16" width="76" height="58" rx="6" transform="rotate(-8 68 45)" opacity="0.4" />
+            <rect x="52" y="34" width="80" height="62" rx="6" />
+            <path d="M60 84l18-22 12 14 10-12 14 20" />
+            <circle cx="112" cy="50" r="6" />
+            <path d="M28 92v8M24 96h8" opacity="0.6" />
+            <path d="M136 18v8M132 22h8" opacity="0.6" />
+            <path d="M40 108h80" opacity="0.35" />
+          </svg>
+        </template>
+      </a-empty>
 
       <!-- 触底哨兵与状态行 -->
       <div v-if="infinite" ref="sentinelRef" class="list-sentinel">
@@ -65,7 +87,6 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, useSlots, watch } from 'vue'
 import PictureCard from '@/components/PictureCard.vue'
-import emptyImg from '@/assets/states/state-empty.svg'
 
 interface PlacedPicture {
   item: API.PictureVO
@@ -93,6 +114,8 @@ interface Props {
   infinite?: boolean
   /** 关掉按卡片门控（分页场景 DOM 规模本来就小） */
   lazyRows?: boolean
+  /** 空状态文案，按页面场景传入 */
+  emptyText?: string
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -104,6 +127,7 @@ const props = withDefaults(defineProps<Props>(), {
   loadingMore: false,
   infinite: false,
   lazyRows: true,
+  emptyText: '暂无图片',
 })
 
 const emit = defineEmits<{
@@ -439,6 +463,12 @@ onBeforeUnmount(() => {
 .no-more {
   font-size: 12px;
   color: var(--color-text-disabled);
+}
+
+.empty-art {
+  width: 128px;
+  height: 96px;
+  color: var(--color-text-placeholder);
 }
 
 .skeleton-tile {

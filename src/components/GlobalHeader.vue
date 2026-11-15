@@ -1,10 +1,9 @@
 <template>
   <div class="global-header">
     <div class="header-inner">
-      <!-- 品牌区：桌面用完整组合标志（图标 + PixArk.cloud + tagline）；
-           移动端用 compact 版（同一官方素材派生，仅去掉小到不可读的 tagline 行） -->
+      <!-- 品牌区：全端用 compact 组合标志（tagline 在导航高度下只有几像素，糊成灰团）；
+           页脚保留含 tagline 的完整版 -->
       <div class="brand" @click="router.push('/')">
-        <img class="wordmark-img wordmark-full" src="/brand/logo-wordmark-light.svg" alt="PixArk.cloud" />
         <img class="wordmark-img wordmark-compact" src="/brand/logo-wordmark-light-compact.svg" alt="PixArk.cloud" />
       </div>
 
@@ -214,15 +213,11 @@ const doLogout = async () => {
   display: block;
 }
 
-/* 桌面端：完整组合标志。SVG viewBox 353.61×104 ≈ 3.4:1，36px 高 ≈ 122px 宽。
-   导航栏恒为深色（#111318），白色字标单版本即可，无需随主题切换 */
-.wordmark-full {
-  height: 36px;
-}
-
-/* compact 版只在移动端出现（见下方媒体查询） */
+/* compact viewBox 353.61×92 ≈ 3.84:1，36px 高 ≈ 138px 宽，
+   主字标比含 tagline 的旧版大一档；导航栏恒为深色（#111318），白色字标单版本即可 */
 .wordmark-compact {
-  display: none;
+  display: block;
+  height: 36px;
 }
 
 /* ---- 桌面导航链接 ---- */
@@ -390,15 +385,8 @@ const doLogout = async () => {
     padding: 0 16px;
   }
 
-  .wordmark-full {
-    /* 移动端隐藏含 tagline 的完整版（tagline 只占 viewBox 6%，30px 下糊成灰团） */
-    display: none;
-  }
-
   .wordmark-compact {
-    /* compact viewBox 353.61×92 ≈ 3.84:1，32px 高 ≈ 123px 宽，
-       PixArk.cloud 主字标比旧版大一档，右侧仍留得下灯泡/头像/汉堡 */
-    display: block;
+    /* 移动端再收一档，右侧仍留得下灯泡/头像/汉堡 */
     height: 32px;
   }
 

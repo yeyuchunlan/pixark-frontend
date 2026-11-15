@@ -121,7 +121,7 @@
         <a-tag>颜色搜索结果（按相似度前 12）</a-tag>
         <a-button size="small" @click="colorMode = false">返回图片列表</a-button>
       </a-space>
-      <PictureListView :pictures="colorResults" :loading="colorLoading" :lazy-rows="false" @click="goDetail" />
+      <PictureListView :pictures="colorResults" :loading="colorLoading" :lazy-rows="false" empty-text="没有匹配该颜色的图片" @click="goDetail" />
     </template>
 
     <!-- 普通图片列表 -->
@@ -133,6 +133,7 @@
         :selectable="batchMode"
         :selected-ids="selectedIds"
         :can-action="canAiEdit"
+        empty-text="这个空间还没有图片"
         @click="doClickPicture"
         @toggle-select="toggleSelect"
       >
