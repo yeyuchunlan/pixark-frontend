@@ -17,7 +17,7 @@
   /* 文字 */
   --color-text: rgba(255, 255, 255, 0.88);
   --color-text-secondary: rgba(255, 255, 255, 0.62);
-  --color-text-tertiary: rgba(255, 255, 255, 0.45);
+  --color-text-tertiary: rgba(255, 255, 255, 0.5);
   --color-text-placeholder: rgba(255, 255, 255, 0.35);
   --color-text-disabled: rgba(255, 255, 255, 0.25);
 

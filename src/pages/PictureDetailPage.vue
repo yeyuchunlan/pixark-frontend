@@ -32,8 +32,8 @@
           </div>
 
           <div v-if="picture.category || picture.tags?.length" class="tags">
-            <a-tag v-if="picture.category">{{ picture.category }}</a-tag>
-            <a-tag v-for="tag in picture.tags ?? []" :key="tag">{{ tag }}</a-tag>
+            <span v-if="picture.category" class="tag-chip category">{{ picture.category }}</span>
+            <span v-for="tag in picture.tags ?? []" :key="tag" class="tag-chip">{{ tag }}</span>
           </div>
 
           <dl class="meta-grid">
@@ -51,45 +51,70 @@
             </div>
           </dl>
 
-          <!-- 操作按钮 -->
+          <!-- 操作按钮：下载/分享是主路径，其余收进「更多」，避免一排按钮抢走图片的注意力 -->
           <a-space class="actions" wrap>
             <!-- 下载：所有用户可用，直接从对象存储 URL 下载 -->
             <a-button type="primary" size="large" @click="doDownload">
               <DownloadOutlined />
               免费下载
             </a-button>
-            <!-- 以图搜图：需登录（后端校验登录态） -->
-            <a-button v-if="isLoggedIn" @click="openImageSearch">
-              <SearchOutlined />
-              以图搜图
-            </a-button>
-            <!-- AI 编辑：后端用 checkPictureAuth 校验，口径与下面的编辑/删除一致 -->
-            <a-button v-if="canEdit" @click="aiEditOpen = true">
-              <RobotOutlined />
-              AI 编辑
-            </a-button>
             <!-- 分享：空间图受 checkPictureAuth 保护；公共图也只允许审核通过后分享 -->
-            <a-button v-if="!picture.spaceId && picture.reviewStatus === 1" @click="openShare">
+            <a-button v-if="canShare" size="large" @click="openShare">
               <ShareAltOutlined />
               分享
             </a-button>
-            <!-- 仅本人或管理员可编辑/删除 -->
-            <template v-if="canEdit">
-              <a-button @click="doEdit">
-                <EditOutlined />
-                编辑
+            <a-dropdown v-if="isLoggedIn" trigger="click">
+              <a-button size="large">
+                <EllipsisOutlined />
+                更多
               </a-button>
-              <a-popconfirm title="确定要删除这张图片吗？" @confirm="doDelete">
-                <a-button danger>
-                  <DeleteOutlined />
-                  删除
-                </a-button>
-              </a-popconfirm>
-            </template>
+              <template #overlay>
+                <a-menu>
+                  <!-- 以图搜图：需登录（后端校验登录态） -->
+                  <a-menu-item key="search" @click="openImageSearch">
+                    <SearchOutlined />
+                    以图搜图
+                  </a-menu-item>
+                  <!-- AI 编辑/编辑/删除：后端统一用 checkPictureAuth 校验 -->
+                  <a-menu-item v-if="canEdit" key="aiEdit" @click="aiEditOpen = true">
+                    <RobotOutlined />
+                    AI 编辑
+                  </a-menu-item>
+                  <a-menu-item v-if="canEdit" key="edit" @click="doEdit">
+                    <EditOutlined />
+                    编辑
+                  </a-menu-item>
+                  <a-menu-divider v-if="canEdit" />
+                  <a-menu-item v-if="canEdit" key="delete" danger @click="confirmDelete">
+                    <DeleteOutlined />
+                    删除
+                  </a-menu-item>
+                </a-menu>
+              </template>
+            </a-dropdown>
           </a-space>
         </div>
       </div>
     </a-spin>
+
+    <!-- 相关图片：详情页内容只有顶上一条，补一段“继续看”，浏览不会在页尾断掉 -->
+    <section v-if="relatedPictures.length" class="related">
+      <h2 class="related-title">{{ relatedTitle }}</h2>
+      <div class="related-grid">
+        <button
+          v-for="item in relatedPictures"
+          :key="item.id"
+          type="button"
+          class="related-card"
+          @click="goRelated(item)"
+        >
+          <span class="related-cover">
+            <img :src="item.thumbnailUrl || item.url" :alt="item.name" loading="lazy" decoding="async" />
+          </span>
+          <span class="related-name" :title="item.name">{{ item.name || '未命名' }}</span>
+        </button>
+      </div>
+    </section>
 
     <!-- 以图搜图弹窗 -->
     <a-modal v-model:open="showImageSearchModal" title="以图搜图（全网相似图片）" width="760px" :footer="null">
@@ -158,17 +183,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { message, Modal } from 'ant-design-vue'
 import {
   EditOutlined,
   DeleteOutlined,
   DownloadOutlined,
+  EllipsisOutlined,
   RobotOutlined,
   SearchOutlined,
   ShareAltOutlined,
 } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
-import { createImageSearchTask, deletePicture, getImageSearchTask, getPictureVOById } from '@/api/pictureController'
+import { createImageSearchTask, deletePicture, getImageSearchTask, getPictureVOById, listPictureVOByPage } from '@/api/pictureController'
 import { IMAGE_SEARCH_POLL_INTERVAL_MS, IMAGE_SEARCH_POLL_MAX_TIMES, IMAGE_SEARCH_TASK_STATUS } from '@/constants/imageSearch'
 import { useLoginUserStore } from '@/stores/useLoginUserStore'
 import { downloadImage, formatSize } from '@/utils'
@@ -197,6 +223,52 @@ const canEdit = computed(() => {
   return loginUser.userRole === 'admin' || String(picture.value.userId) === String(loginUser.id)
 })
 
+/** 分享按钮：空间图受 checkPictureAuth 保护；公共图只允许审核通过后分享 */
+const canShare = computed(() => !picture.value.spaceId && picture.value.reviewStatus === 1)
+
+/** 相关图片：同分类优先，没有分类就按上传者兜底 */
+const relatedPictures = ref<API.PictureVO[]>([])
+const relatedTitle = computed(() =>
+  picture.value.category ? `更多「${picture.value.category}」图片` : '更多图片',
+)
+
+const fetchRelatedPictures = async () => {
+  const current = picture.value
+  // 空间图不在公开列表里，拿公共接口兜底只会混进无关图片
+  if (!current.id || current.spaceId) {
+    return
+  }
+  const params: API.PictureQueryRequest = {
+    current: 1,
+    pageSize: 8,
+    sortField: 'createTime',
+    sortOrder: 'descend',
+  }
+  if (current.category) {
+    params.category = current.category
+  } else if (current.userId !== undefined) {
+    // userId 是雪花 id 字符串，转 Number 会丢精度，原样透传
+    params.userId = current.userId
+  }
+  try {
+    const res = await listPictureVOByPage(params)
+    if (res.data.code === 0 && res.data.data) {
+      relatedPictures.value = (res.data.data.records ?? [])
+        .filter((item) => String(item.id) !== String(current.id))
+        .slice(0, 6)
+    }
+  } catch {
+    // 相关图是附加内容，失败就整块隐藏，不打扰主信息
+    relatedPictures.value = []
+  }
+}
+
+const goRelated = (item: API.PictureVO) => {
+  router.push(`/picture/${item.id}`)
+  // 相关图在页面底部，换图后不回顶会停在一片空白里
+  window.scrollTo({ top: 0, behavior: 'auto' })
+}
+
 /** 下载图片 */
 const doDownload = () => {
   downloadImage(picture.value.url, picture.value.name)
@@ -210,11 +282,13 @@ const fetchPicture = async () => {
     return
   }
   loading.value = true
+  relatedPictures.value = []
   try {
     const res = await getPictureVOById({ id })
     if (res.data.code === 0 && res.data.data) {
       picture.value = res.data.data
       document.title = `${picture.value.name || '图片详情'} · PixArk.cloud`
+      fetchRelatedPictures()
     } else {
       message.error('获取图片详情失败：' + res.data.message)
     }
@@ -245,6 +319,17 @@ const doDelete = async () => {
   } catch (e: any) {
     message.error('删除失败：' + (e?.message ?? '网络错误'))
   }
+}
+
+/** 删除是破坏性操作，收进「更多」后仍保留二次确认 */
+const confirmDelete = () => {
+  Modal.confirm({
+    title: '确定要删除这张图片吗？',
+    okText: '删除',
+    okType: 'danger',
+    cancelText: '取消',
+    onOk: doDelete,
+  })
 }
 
 // ===== 以图搜图：提交任务 + 轮询（消费者串行爬取，排队是常态）=====
@@ -387,15 +472,18 @@ onMounted(() => {
   align-items: start;
 }
 
-/* 图片落在浅灰底衬上：不加白卡片外壳，图本身就是视觉中心 */
+/* 图片落在白色衬底上，带一圈极浅描边。
+   原来用 bg-subtle(#FAFAFB) 和页底(#F7F7F8)几乎同色，那层“底板”根本看不出来；
+   白色才像一个明确的装裱面，且不是瓦片那种卡片外壳 */
 .image-panel {
   display: flex;
   align-items: center;
   justify-content: center;
   min-height: 320px;
   padding: 24px;
+  border: 1px solid var(--color-border-secondary);
   border-radius: var(--radius-lg);
-  background: var(--color-bg-subtle);
+  background: var(--color-bg-container);
 }
 
 .detail-image {
@@ -451,6 +539,25 @@ onMounted(() => {
   margin-top: 16px;
 }
 
+/* 和首页筛选胶囊同一套语言：分类实心、标签描边 */
+.tag-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 28px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg-container);
+  color: var(--color-text-secondary);
+  font-size: 12px;
+}
+
+.tag-chip.category {
+  background: var(--color-text);
+  border-color: var(--color-text);
+  color: var(--color-bg-container);
+}
+
 /* 三格元数据：标签小字 + 值，不用带边框的描述列表 */
 .meta-grid {
   display: grid;
@@ -493,7 +600,94 @@ onMounted(() => {
 }
 
 .no-source {
-  color: var(--color-text-disabled);
+  color: var(--color-text-tertiary);
+}
+
+/* ---- 相关图片：桌面 6 列、平板 4 列、手机 3 列 ---- */
+.related {
+  margin-top: 48px;
+}
+
+.related-title {
+  margin: 0 0 16px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text);
+}
+
+.related-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.related-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 0;
+  border: none;
+  background: none;
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.related-cover {
+  display: block;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: var(--radius-md);
+  background: var(--color-bg-layout);
+  /* 白底图在浅色页底上边界不可见，和瓦片一样只加内描边 */
+  box-shadow: inset 0 0 0 1px rgba(23, 25, 29, 0.08);
+}
+
+.dark-theme .related-cover {
+  box-shadow: none;
+}
+
+.related-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.25s ease;
+}
+
+.related-card:hover .related-cover img {
+  transform: scale(1.03);
+}
+
+.related-card:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 3px;
+  border-radius: var(--radius-md);
+}
+
+.related-name {
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--color-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .related-cover img {
+    transition: none;
+  }
+
+  .related-card:hover .related-cover img {
+    transform: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .related-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 /* 移动端：单列，图片在上 */
@@ -515,6 +709,15 @@ onMounted(() => {
   .pic-name {
     font-size: 20px;
     line-height: 28px;
+  }
+
+  .related {
+    margin-top: 32px;
+  }
+
+  .related-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
   }
 }
 </style>

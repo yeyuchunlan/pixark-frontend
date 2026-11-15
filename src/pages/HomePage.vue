@@ -362,8 +362,9 @@ onBeforeUnmount(() => {
 
 .hero-title {
   margin: 0;
-  font-size: 32px;
-  line-height: 40px;
+  /* 桌面端把主标题抬到 40px，图片站首屏更有存在感；移动端媒体查询里另有 24px 覆盖 */
+  font-size: clamp(32px, 2.8vw, 40px);
+  line-height: 1.25;
   font-weight: 700;
   letter-spacing: 2px;
   color: #ffffff;
@@ -389,7 +390,7 @@ onBeforeUnmount(() => {
   display: flex;
   align-items: center;
   gap: 8px;
-  max-width: 560px;
+  max-width: 620px;
   height: 48px;
   margin: 22px auto 0;
   padding: 0 6px 0 18px;
@@ -658,6 +659,6 @@ onBeforeUnmount(() => {
 
 .list-end-hint {
   font-size: 12px;
-  color: var(--color-text-disabled);
+  color: var(--color-text-tertiary);
 }
 </style>

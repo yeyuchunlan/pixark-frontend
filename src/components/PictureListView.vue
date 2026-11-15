@@ -462,7 +462,7 @@ onBeforeUnmount(() => {
 
 .no-more {
   font-size: 12px;
-  color: var(--color-text-disabled);
+  color: var(--color-text-tertiary);
 }
 
 .empty-art {
@@ -477,9 +477,9 @@ onBeforeUnmount(() => {
   border-radius: var(--radius-md);
   background: linear-gradient(
     100deg,
-    var(--color-bg-layout) 30%,
+    var(--color-border-secondary) 30%,
     var(--color-bg-container) 50%,
-    var(--color-bg-layout) 70%
+    var(--color-border-secondary) 70%
   );
   background-size: 200% 100%;
   animation: skeleton-shimmer 1.4s ease-in-out infinite;

@@ -16,10 +16,12 @@
   --color-primary-border: rgba(23, 25, 29, 0.32);
   --color-primary-ring: rgba(23, 25, 29, 0.12);
 
-  /* 文字 */
+  /* 文字。secondary/tertiary 按 WCAG AA 4.5:1 收口（白底约 6.0 / 4.8），
+     避免信息性小字（页脚、元数据、移动 Tab）在浅色下发虚；
+     disabled 只留给不可用控件，不再承载信息文本 */
   --color-text: #202124;
-  --color-text-secondary: #737780;
-  --color-text-tertiary: #9B9EA5;
+  --color-text-secondary: #5F636B;
+  --color-text-tertiary: #6E727A;
   --color-text-placeholder: #B4B6BC;
   --color-text-disabled: #C6C8CD;
 

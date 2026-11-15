@@ -39,8 +39,34 @@
         <a-tooltip :title="themeStore.isDark ? '切换到亮色' : '切换到暗色'">
           <a-button type="text" class="icon-btn" aria-label="切换明暗主题" @click="themeStore.toggleTheme()">
             <template #icon>
-              <BulbFilled v-if="themeStore.isDark" />
-              <BulbOutlined v-else />
+              <!-- 图标画的是“切换后的目标主题”：暗色下滑日、亮色下月亮。
+                   AntDV 图标包没有太阳/月亮，用内联 SVG 避免灯泡轮廓被误认成放大镜 -->
+              <svg
+                v-if="themeStore.isDark"
+                class="theme-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                aria-hidden="true"
+              >
+                <circle cx="12" cy="12" r="4.2" />
+                <path d="M12 2.8v2.2M12 19v2.2M4.9 4.9l1.6 1.6M17.5 17.5l1.6 1.6M2.8 12h2.2M19 12h2.2M4.9 19.1l1.6-1.6M17.5 6.5l1.6-1.6" />
+              </svg>
+              <svg
+                v-else
+                class="theme-icon"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.7"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M20.5 14.1A8.5 8.5 0 0 1 9.9 3.5 8.5 8.5 0 1 0 20.5 14.1Z" />
+              </svg>
             </template>
           </a-button>
         </a-tooltip>
@@ -106,7 +132,7 @@
 import { computed, h, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { HomeOutlined, UserOutlined, LogoutOutlined, PlusOutlined, PictureOutlined, CloudUploadOutlined, FolderOutlined, DatabaseOutlined, AuditOutlined, BulbOutlined, BulbFilled, MenuOutlined, DownOutlined, MessageOutlined } from '@ant-design/icons-vue'
+import { HomeOutlined, UserOutlined, LogoutOutlined, PlusOutlined, PictureOutlined, CloudUploadOutlined, FolderOutlined, DatabaseOutlined, AuditOutlined, MenuOutlined, DownOutlined, MessageOutlined } from '@ant-design/icons-vue'
 import { useLoginUserStore } from '@/stores/useLoginUserStore'
 import { useThemeStore } from '@/stores/useThemeStore'
 import { userLogout } from '@/api/userController'
@@ -297,6 +323,12 @@ const doLogout = async () => {
 .icon-btn:hover {
   color: var(--color-text-on-dark) !important;
   background: rgba(255, 255, 255, 0.12) !important;
+}
+
+.theme-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
 }
 
 .user-info {

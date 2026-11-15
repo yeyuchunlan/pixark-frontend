@@ -169,7 +169,7 @@ const onToggle = () => {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  color: var(--color-text-disabled);
+  color: var(--color-text-tertiary);
   background: var(--color-bg-subtle);
 }
 

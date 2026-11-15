@@ -126,7 +126,7 @@ const go = (tab: Tab) => {
   }
 
   .tab-label {
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1;
   }
 
