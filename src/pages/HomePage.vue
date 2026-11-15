@@ -28,6 +28,7 @@
     </section>
 
     <div class="page-body">
+      <div class="filter-bar">
       <!-- 分类：主筛选轴，单选大胶囊，选中实心反色 -->
       <nav class="cat-nav" aria-label="图片分类">
         <button
@@ -70,6 +71,7 @@
         <button v-if="selectedTagCount" type="button" class="clear-tags" @click="clearTags">
           清空 {{ selectedTagCount }}
         </button>
+      </div>
       </div>
 
       <!-- 区块标题：默认按创建时间倒序即"最新上传"；有筛选条件时是搜索结果 -->
@@ -451,7 +453,6 @@ onBeforeUnmount(() => {
   margin-bottom: 12px;
   overflow-x: auto;
   scrollbar-width: none;
-  -webkit-overflow-scrolling: touch;
 }
 
 .cat-nav::-webkit-scrollbar {
@@ -627,7 +628,6 @@ onBeforeUnmount(() => {
     flex-wrap: nowrap;
     overflow-x: auto;
     scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
   }
 
   .filter-chips::-webkit-scrollbar {

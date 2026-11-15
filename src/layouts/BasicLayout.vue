@@ -38,18 +38,30 @@
 </template>
 
 <script setup lang="ts">
+import { onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import GlobalHeader from '@/components/GlobalHeader.vue'
 import MobileTabBar from '@/components/MobileTabBar.vue'
 
 const route = useRoute()
 const router = useRouter()
+
+// Ctrl/Cmd+K 全局直达搜索：复用首页 ?focus=search 的聚焦机制（回顶+聚焦+清 query）
+const onSearchShortcut = (e: KeyboardEvent) => {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === 'k') {
+    e.preventDefault()
+    router.push({ path: '/', query: { focus: 'search' } })
+  }
+}
+
+onMounted(() => window.addEventListener('keydown', onSearchShortcut))
+onBeforeUnmount(() => window.removeEventListener('keydown', onSearchShortcut))
 </script>
 
 <style scoped>
-/* 只给真正会变色的三个面加过渡，不用全局 * { transition: all }：
-   后者会让 hover、路由切换、图片淡入全都跟着延迟 */
-.header,
+/* 只给真正会变色的面加过渡，不用全局 * { transition: all }：
+   后者会让 hover、路由切换、图片淡入全都跟着延迟。
+   顶栏两主题恒深色、无变色，不参与过渡 */
 .content,
 .footer {
   transition:

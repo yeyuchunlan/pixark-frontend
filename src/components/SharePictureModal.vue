@@ -44,6 +44,7 @@ import { message } from 'ant-design-vue'
 import { saveAs } from 'file-saver'
 import QRCode from 'qrcode'
 import { onBeforeUnmount, ref, watch } from 'vue'
+import { copyText } from '@/utils'
 
 interface Props {
   open: boolean
@@ -71,34 +72,6 @@ const close = () => {
 
 const selectLink = (event: Event) => {
   ;(event.target as HTMLInputElement).select()
-}
-
-const copyText = async (text: string) => {
-  if (navigator.clipboard && window.isSecureContext) {
-    try {
-      await navigator.clipboard.writeText(text)
-      return
-    } catch {
-      // 浏览器拒绝 Clipboard API 时继续走 execCommand 兜底
-    }
-  }
-
-  const textarea = document.createElement('textarea')
-  textarea.value = text
-  textarea.style.position = 'fixed'
-  textarea.style.top = '0'
-  textarea.style.left = '0'
-  textarea.style.opacity = '0'
-  document.body.appendChild(textarea)
-  textarea.focus()
-  textarea.select()
-  textarea.setSelectionRange(0, text.length)
-
-  const copied = typeof document.execCommand === 'function' && document.execCommand('copy')
-  document.body.removeChild(textarea)
-  if (!copied) {
-    throw new Error('copy failed')
-  }
 }
 
 const doCopy = async () => {

@@ -1,11 +1,26 @@
 /**
  * 元素级全局默认：链接下划线辨识度 + 随主题翻转的滚动条。
  * 链接颜色本身由 theme.ts 的 colorLink 种子管，这里不写颜色。
- * 顶栏/抽屉导航自带样式与下划线语义，排除在外。
+ * 顶栏/抽屉导航自带样式与下划线语义，面包屑是位置指示不是正文链接，排除在外。
  */
-a:not(.nav-link):not(.drawer-link) {
+a:not(.nav-link):not(.drawer-link):not(.crumb-link) {
   text-decoration: underline;
   text-underline-offset: 3px;
+}
+
+/* 面包屑（详情/空间页）：小字、弱色，hover 才提亮 */
+.crumbs {
+  margin-bottom: 16px;
+  font-size: 13px;
+}
+
+.crumb-link {
+  color: var(--color-text-tertiary);
+  cursor: pointer;
+}
+
+.crumb-link:hover {
+  color: var(--color-text);
 }
 
 /* 滚动条用品牌灰阶，暗色下不再露出系统浅色滚动条；

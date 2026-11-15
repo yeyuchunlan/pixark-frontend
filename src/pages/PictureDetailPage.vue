@@ -1,5 +1,13 @@
 <template>
   <div class="picture-detail-page">
+    <a-breadcrumb class="crumbs">
+      <a-breadcrumb-item>
+        <a class="crumb-link" @click="router.push(picture.spaceId ? '/my_spaces' : '/')">
+          {{ picture.spaceId ? '我的空间' : '公共图库' }}
+        </a>
+      </a-breadcrumb-item>
+      <a-breadcrumb-item>{{ picture.name || '图片详情' }}</a-breadcrumb-item>
+    </a-breadcrumb>
     <a-spin :spinning="loading">
       <div class="detail-layout">
         <!-- 图片展示：浅灰底衬，竖图横图都居中完整显示 -->
@@ -206,6 +214,7 @@ const fetchPicture = async () => {
     const res = await getPictureVOById({ id })
     if (res.data.code === 0 && res.data.data) {
       picture.value = res.data.data
+      document.title = `${picture.value.name || '图片详情'} · PixArk.cloud`
     } else {
       message.error('获取图片详情失败：' + res.data.message)
     }

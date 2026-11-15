@@ -1,5 +1,10 @@
 <template>
   <div class="space-detail-page">
+    <a-breadcrumb class="crumbs">
+      <a-breadcrumb-item><a class="crumb-link" @click="router.push('/')">首页</a></a-breadcrumb-item>
+      <a-breadcrumb-item><a class="crumb-link" @click="router.push('/my_spaces')">我的空间</a></a-breadcrumb-item>
+      <a-breadcrumb-item>{{ space?.spaceName || '空间详情' }}</a-breadcrumb-item>
+    </a-breadcrumb>
     <!-- 空间信息 + 搜索区 -->
     <a-card v-if="space" style="margin-bottom: 16px">
       <a-space style="width: 100%; justify-content: space-between" wrap>
@@ -500,6 +505,8 @@ const fetchSpace = async () => {
       space.value = res.data.data.records?.[0]
       if (!space.value) {
         message.error('空间不存在')
+      } else {
+        document.title = `${space.value.spaceName} · PixArk.cloud`
       }
     } else {
       message.error('获取空间失败：' + res.data.message)
