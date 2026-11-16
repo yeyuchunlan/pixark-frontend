@@ -168,7 +168,7 @@
     </a-modal>
 
     <!-- 分享弹窗 -->
-    <SharePictureModal v-model:open="shareOpen" :url="shareUrl" />
+    <SharePictureModal v-model:open="shareOpen" :url="shareUrl" :picture="picture" />
 
     <!-- AI 编辑弹窗 -->
     <AiImageEditModal
