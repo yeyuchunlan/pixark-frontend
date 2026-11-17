@@ -265,8 +265,6 @@ const fetchRelatedPictures = async () => {
 
 const goRelated = (item: API.PictureVO) => {
   router.push(`/picture/${item.id}`)
-  // 相关图在页面底部，换图后不回顶会停在一片空白里
-  window.scrollTo({ top: 0, behavior: 'auto' })
 }
 
 /** 下载图片 */
@@ -496,6 +494,17 @@ onMounted(() => {
 }
 
 /* ---- 信息列 ---- */
+/* sticky 只在双栏区块内生效：信息卡比图板矮时，滚到图板底部前它先停住。
+   top 让出吸顶导航的高度 + 内容区上边距。外壳与左侧图板同一套装裱面样式，左右对称 */
+.info-panel {
+  position: sticky;
+  top: calc(var(--nav-height) + 24px);
+  padding: 24px;
+  border: 1px solid var(--color-border-secondary);
+  border-radius: var(--radius-lg);
+  background: var(--color-bg-container);
+}
+
 .pic-name {
   margin: 0;
   font-size: 24px;
@@ -695,6 +704,12 @@ onMounted(() => {
   .detail-layout {
     grid-template-columns: 1fr;
     gap: 20px;
+  }
+
+  /* 单列上下排布没有“旁栏跟随”场景，sticky 反而会让信息栏盖住下方内容 */
+  .info-panel {
+    position: static;
+    padding: 12px;
   }
 
   .image-panel {

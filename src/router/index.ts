@@ -16,6 +16,10 @@ import NoAuthPage from '@/pages/NoAuthPage.vue'
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
+  // 不配的话 push 跳转不重置滚动：从首页深处点图，详情页会停在半截甚至页底
+  scrollBehavior(_to, _from, savedPosition) {
+    return savedPosition ?? { top: 0 }
+  },
   routes: [
     {
       path: '/',

@@ -82,6 +82,10 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onSearchShortcut))
   height: var(--nav-height);
   line-height: normal;
   background: var(--color-bg-nav);
+  position: sticky;
+  top: 0;
+  /* 高于页面内容即可，必须低于 antd 弹层（dropdown/modal 从 1000 起），否则菜单会被导航盖住 */
+  z-index: 100;
 }
 
 .content {
