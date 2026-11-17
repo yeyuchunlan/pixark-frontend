@@ -10,34 +10,44 @@
       </a-space>
 
       <!-- 搜索表单 -->
-      <a-form layout="inline" :model="searchParams" @finish="doSearch">
-        <a-form-item label="空间名称">
-          <a-input v-model:value="searchParams.spaceName" placeholder="空间名称" allow-clear />
-        </a-form-item>
-        <a-form-item label="空间级别">
-          <a-select
-            v-model:value="searchParams.spaceLevel"
-            placeholder="选择级别"
-            allow-clear
-            style="width: 120px"
-            :options="levelOptions"
-          />
-        </a-form-item>
-        <a-form-item label="用户ID">
-          <a-input v-model:value="searchParams.userId" placeholder="用户 ID" allow-clear />
-        </a-form-item>
-        <a-form-item>
-          <a-button type="primary" html-type="submit">搜索</a-button>
-        </a-form-item>
+      <a-form layout="vertical" :model="searchParams" @finish="doSearch">
+        <a-row :gutter="16">
+          <a-col :xs="24" :sm="12" :md="6">
+            <a-form-item label="空间名称">
+              <a-input v-model:value="searchParams.spaceName" placeholder="空间名称" allow-clear />
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="6">
+            <a-form-item label="空间级别">
+              <a-select
+                v-model:value="searchParams.spaceLevel"
+                placeholder="选择级别"
+                allow-clear
+                :options="levelOptions"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="6">
+            <a-form-item label="用户ID">
+              <a-input v-model:value="searchParams.userId" placeholder="用户 ID" allow-clear />
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="6">
+            <a-form-item label=" ">
+              <a-button type="primary" html-type="submit">搜索</a-button>
+            </a-form-item>
+          </a-col>
+        </a-row>
       </a-form>
 
       <a-table
         style="margin-top: 16px"
-        :columns="columns"
+        :columns="displayColumns"
         :data-source="dataList"
         :pagination="pagination"
         :loading="loading"
-        :scroll="{ x: 1400 }"
+        :scroll="isMobile ? undefined : { x: 1400 }"
+        :table-layout="isMobile ? 'fixed' : undefined"
         row-key="id"
         @change="doTableChange"
       >
@@ -57,21 +67,32 @@
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space wrap>
-              <a-button type="link" size="small" @click="goSpacePictures(record)">
-                查看该空间图片
+              <a-button type="link" size="small" aria-label="查看该空间图片" @click="goSpacePictures(record)">
+                <PictureOutlined class="act-icon" />
+                <span class="act-label">查看该空间图片</span>
               </a-button>
-              <a-button type="link" size="small" @click="goSpaceAnalyze(record)">
-                分析
+              <a-button type="link" size="small" aria-label="分析" @click="goSpaceAnalyze(record)">
+                <BarChartOutlined class="act-icon" />
+                <span class="act-label">分析</span>
               </a-button>
-              <a-button type="link" size="small" @click="doEdit(record)">改名</a-button>
-              <a-button type="link" size="small" @click="doUpdate(record)">改级别</a-button>
+              <a-button type="link" size="small" aria-label="改名" @click="doEdit(record)">
+                <EditOutlined class="act-icon" />
+                <span class="act-label">改名</span>
+              </a-button>
+              <a-button type="link" size="small" aria-label="改级别" @click="doUpdate(record)">
+                <SettingOutlined class="act-icon" />
+                <span class="act-label">改级别</span>
+              </a-button>
               <a-popconfirm
                 :title="`确定删除「${record.spaceName}」吗？空间内 ${record.totalCount ?? 0} 张图片会一并删除，且不可恢复`"
                 ok-text="删除"
                 :ok-button-props="{ danger: true }"
                 @confirm="doDelete(record.id)"
               >
-                <a-button type="link" size="small" danger>删除</a-button>
+                <a-button type="link" size="small" danger aria-label="删除">
+                  <DeleteOutlined class="act-icon" />
+                  <span class="act-label">删除</span>
+                </a-button>
               </a-popconfirm>
             </a-space>
           </template>
@@ -113,7 +134,10 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
+import type { TableColumnsType } from 'ant-design-vue'
+import { BarChartOutlined, DeleteOutlined, EditOutlined, PictureOutlined, SettingOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
+import { useMobile } from '@/composables/useMobile'
 import { formatSize } from '@/utils'
 import {
   deleteSpace,
@@ -125,15 +149,30 @@ import {
 
 const router = useRouter()
 
-const columns = [
-  { title: 'ID', dataIndex: 'id', width: 190 },
+const isMobile = useMobile()
+
+// 手机端只留 空间名称/级别/操作；操作按钮 a-space wrap 会自动折行收窄
+const columns: TableColumnsType = [
+  { title: 'ID', dataIndex: 'id', width: 190, responsive: ['md'] },
   { title: '空间名称', dataIndex: 'spaceName', width: 140 },
   { title: '级别', dataIndex: 'spaceLevel', width: 100 },
-  { title: '使用情况', dataIndex: 'usage', width: 200 },
-  { title: '所属用户', dataIndex: 'user', width: 140 },
-  { title: '创建时间', dataIndex: 'createTime', width: 170 },
-  { title: '操作', key: 'action', width: 340, fixed: 'right' as const },
+  { title: '使用情况', dataIndex: 'usage', width: 200, responsive: ['md'] },
+  { title: '所属用户', dataIndex: 'user', width: 140, responsive: ['md'] },
+  { title: '创建时间', dataIndex: 'createTime', width: 170, responsive: ['md'] },
+  { title: '操作', key: 'action', width: 340, fixed: 'right' },
 ]
+
+// 手机端：去 fixed（无横滚）、只留级别小宽度，名称/操作均分剩余宽度（操作按钮 wrap 折行）
+const MOBILE_WIDTH: Record<string, number> = { spaceLevel: 70 }
+const displayColumns = computed(() =>
+  isMobile.value
+    ? columns.map((c) => ({
+        ...c,
+        fixed: undefined,
+        width: MOBILE_WIDTH[('dataIndex' in c ? c.dataIndex : c.key) as string],
+      }))
+    : columns,
+)
 
 /**
  * 跳图片管理页并按该空间筛选。

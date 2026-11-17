@@ -6,33 +6,42 @@
         这里能看到你上传到公共图库的全部图片，包括还在审核和被退回的。公共图库的图片需审核通过后才出现在首页。
       </div>
 
-      <a-form layout="inline" class="search-form" :model="filters" @finish="doSearch">
-        <a-form-item label="审核状态">
-          <a-select
-            v-model:value="filters.reviewStatus"
-            placeholder="全部"
-            :options="PIC_REVIEW_STATUS_OPTIONS"
-            allow-clear
-            style="width: 120px"
-          />
-        </a-form-item>
-        <a-form-item label="名称">
-          <a-input v-model:value="filters.name" placeholder="图片名称" allow-clear style="width: 180px" />
-        </a-form-item>
-        <a-form-item>
-          <a-space>
-            <a-button type="primary" html-type="submit">搜索</a-button>
-            <a-button @click="doReset">重置</a-button>
-          </a-space>
-        </a-form-item>
+      <a-form layout="vertical" class="search-form" :model="filters" @finish="doSearch">
+        <a-row :gutter="16">
+          <a-col :xs="24" :sm="12" :md="8">
+            <a-form-item label="审核状态">
+              <a-select
+                v-model:value="filters.reviewStatus"
+                placeholder="全部"
+                :options="PIC_REVIEW_STATUS_OPTIONS"
+                allow-clear
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="8">
+            <a-form-item label="名称">
+              <a-input v-model:value="filters.name" placeholder="图片名称" allow-clear />
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="8">
+            <a-form-item label=" ">
+              <a-space>
+                <a-button type="primary" html-type="submit">搜索</a-button>
+                <a-button @click="doReset">重置</a-button>
+              </a-space>
+            </a-form-item>
+          </a-col>
+        </a-row>
       </a-form>
 
       <a-table
-        :columns="columns"
+        :columns="displayColumns"
         :data-source="pictureList"
         :pagination="pagination"
         :loading="loading"
-        :scroll="{ x: 900 }"
+        :scroll="isMobile ? undefined : { x: 900 }"
+        :table-layout="isMobile ? 'fixed' : undefined"
+        :expand-column-width="isMobile ? 32 : 48"
         row-key="id"
         @change="handleTableChange"
       >
@@ -53,25 +62,33 @@
           </template>
           <template v-else-if="column.key === 'action'">
             <a-space wrap>
-              <a-button type="link" size="small" @click="goDetail(record.id)">查看</a-button>
+              <a-button type="link" size="small" aria-label="查看" @click="goDetail(record.id)">
+                <EyeOutlined class="act-icon" />
+                <span class="act-label">查看</span>
+              </a-button>
               <!-- 被退回的图改完信息保存会自动回到待审核，见后端 fillReviewParams -->
               <a-button
                 v-if="record.reviewStatus === PIC_REVIEW_STATUS_ENUM.REJECT"
                 type="link"
                 size="small"
+                aria-label="修改重审"
                 @click="goEdit(record.id)"
               >
-                修改重审
+                <EditOutlined class="act-icon" />
+                <span class="act-label">修改重审</span>
               </a-button>
               <a-popconfirm title="确定要删除这张图片吗？" @confirm="doDelete(record.id)">
-                <a-button type="link" size="small" danger>删除</a-button>
+                <a-button type="link" size="small" danger aria-label="删除">
+                  <DeleteOutlined class="act-icon" />
+                  <span class="act-label">删除</span>
+                </a-button>
               </a-popconfirm>
             </a-space>
           </template>
         </template>
 
         <template #expandedRowRender="{ record }">
-          <a-descriptions :column="2" size="small" bordered>
+          <a-descriptions :column="isMobile ? 1 : 2" size="small" bordered>
             <a-descriptions-item label="图片 ID">{{ record.id }}</a-descriptions-item>
             <a-descriptions-item label="所属空间">公共图库</a-descriptions-item>
             <a-descriptions-item label="格式">{{ record.picFormat || '-' }}</a-descriptions-item>
@@ -92,11 +109,14 @@
 </template>
 
 <script setup lang="ts">
-import { onMounted, reactive, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
+import type { TableColumnsType } from 'ant-design-vue'
+import { DeleteOutlined, EditOutlined, EyeOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import { deletePicture, listMyPictureVOByPage } from '@/api/pictureController'
+import { useMobile } from '@/composables/useMobile'
 import { formatSize } from '@/utils'
 import {
   PIC_REVIEW_STATUS_ENUM,
@@ -106,15 +126,31 @@ import {
 
 const router = useRouter()
 
-const columns = [
-  { title: '图片', dataIndex: 'url', width: 90, fixed: 'left' as const },
+const isMobile = useMobile()
+
+// 手机端只留 图片/名称/状态/操作，次要列收进展开行看
+const columns: TableColumnsType = [
+  { title: '图片', dataIndex: 'url', width: 90, fixed: 'left' },
   { title: '名称', dataIndex: 'name', width: 160, ellipsis: true },
-  { title: '分类', dataIndex: 'category', width: 100, ellipsis: true },
-  { title: '标签', dataIndex: 'tags', width: 160 },
+  { title: '分类', dataIndex: 'category', width: 100, ellipsis: true, responsive: ['md'] },
+  { title: '标签', dataIndex: 'tags', width: 160, responsive: ['md'] },
   { title: '状态', key: 'reviewStatus', width: 90 },
-  { title: '创建时间', dataIndex: 'createTime', width: 170 },
-  { title: '操作', key: 'action', width: 190, fixed: 'right' as const },
+  { title: '创建时间', dataIndex: 'createTime', width: 170, responsive: ['md'] },
+  { title: '操作', key: 'action', width: 190, fixed: 'right' },
 ]
+
+// 手机端：去 fixed（无横滚）、只留缩略图/状态小宽度，其余列在 fixed 布局下均分剩余宽度。
+// 写死的宽度之和会超屏被裁掉，所以名称/操作不能带宽度
+const MOBILE_WIDTH: Record<string, number> = { url: 64, reviewStatus: 70 }
+const displayColumns = computed(() =>
+  isMobile.value
+    ? columns.map((c) => ({
+        ...c,
+        fixed: undefined,
+        width: MOBILE_WIDTH[('dataIndex' in c ? c.dataIndex : c.key) as string],
+      }))
+    : columns,
+)
 
 const pictureList = ref<API.PictureVO[]>([])
 const loading = ref(false)

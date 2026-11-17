@@ -47,3 +47,26 @@ a:not(.nav-link):not(.drawer-link):not(.crumb-link) {
 *::-webkit-scrollbar-thumb:hover {
   background: var(--color-text-placeholder);
 }
+
+/* 表格操作列：桌面文字链接，手机只留图标压行高（四个表格页共用）。
+   选择器必须带 .ant-btn：antd 的 .ant-btn > span 优先级更高，裸类名压不住 */
+.ant-btn .act-icon {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  .ant-btn .act-icon {
+    display: inline-flex;
+  }
+
+  .ant-btn .act-label {
+    display: none;
+  }
+
+  /* 手机表格单元格收窄内边距，给图标操作列让出横向空间。
+     类名重复一次抬高优先级，压过 antd cssinjs 的默认 padding（注入顺序不可控） */
+  .ant-table-wrapper.ant-table-wrapper .ant-table-tbody > tr > td,
+  .ant-table-wrapper.ant-table-wrapper .ant-table-thead > tr > th {
+    padding: 8px 6px;
+  }
+}

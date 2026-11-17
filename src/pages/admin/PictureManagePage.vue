@@ -97,12 +97,13 @@
       <a-table
         style="margin-top: 16px"
         size="small"
-        :columns="columns"
+        :columns="displayColumns"
         :data-source="dataList"
         :pagination="pagination"
         :loading="loading"
-        :scroll="{ x: 1220 }"
-        :expand-column-width="40"
+        :scroll="isMobile ? undefined : { x: 1220 }"
+        :table-layout="isMobile ? 'fixed' : undefined"
+        :expand-column-width="isMobile ? 32 : 40"
         row-key="id"
         @change="doTableChange"
       >
@@ -196,22 +197,32 @@
                 v-if="record.reviewStatus !== PIC_REVIEW_STATUS_ENUM.PASS"
                 type="link"
                 size="small"
+                aria-label="通过"
                 @click="doReview(record, PIC_REVIEW_STATUS_ENUM.PASS)"
               >
-                通过
+                <CheckOutlined class="act-icon" />
+                <span class="act-label">通过</span>
               </a-button>
               <a-button
                 v-if="record.reviewStatus !== PIC_REVIEW_STATUS_ENUM.REJECT"
                 type="link"
                 size="small"
                 danger
+                aria-label="拒绝"
                 @click="openRejectModal(record)"
               >
-                拒绝
+                <CloseOutlined class="act-icon" />
+                <span class="act-label">拒绝</span>
               </a-button>
-              <a-button type="link" size="small" @click="doEdit(record.id)">编辑</a-button>
+              <a-button type="link" size="small" aria-label="编辑" @click="doEdit(record.id)">
+                <EditOutlined class="act-icon" />
+                <span class="act-label">编辑</span>
+              </a-button>
               <a-popconfirm title="确定要删除该图片吗？" @confirm="doDelete(record.id)">
-                <a-button type="link" size="small" danger>删除</a-button>
+                <a-button type="link" size="small" danger aria-label="删除">
+                  <DeleteOutlined class="act-icon" />
+                  <span class="act-label">删除</span>
+                </a-button>
               </a-popconfirm>
             </a-space>
             <a-tooltip
@@ -252,7 +263,10 @@
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
+import type { TableColumnsType } from 'ant-design-vue'
+import { CheckOutlined, CloseOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
+import { useMobile } from '@/composables/useMobile'
 import {
   deletePicture,
   doPictureReview,
@@ -271,18 +285,33 @@ const router = useRouter()
 const route = useRoute()
 
 // 次要信息（各类 ID、格式/尺寸/大小、审核详情、简介）收进展开行，主表宽度压到基本免横向滚动
-const columns = [
-  { title: '图片', dataIndex: 'url', width: 100, fixed: 'left' as const },
-  { title: 'ID', dataIndex: 'id', width: 170 },
+const isMobile = useMobile()
+
+// 手机端只留 图片/名称/状态/操作，ID/归属等次要信息在展开行里都有
+const columns: TableColumnsType = [
+  { title: '图片', dataIndex: 'url', width: 100, fixed: 'left' },
+  { title: 'ID', dataIndex: 'id', width: 170, responsive: ['md'] },
   { title: '名称', dataIndex: 'name', width: 150, ellipsis: true },
-  { title: '分类', dataIndex: 'category', width: 90, ellipsis: true },
-  { title: '标签', dataIndex: 'tags', width: 150 },
+  { title: '分类', dataIndex: 'category', width: 90, ellipsis: true, responsive: ['md'] },
+  { title: '标签', dataIndex: 'tags', width: 150, responsive: ['md'] },
   // 私有空间的图在操作列是只读的，见下方 action 模板的注释
-  { title: '归属', dataIndex: 'spaceId', width: 96 },
+  { title: '归属', dataIndex: 'spaceId', width: 96, responsive: ['md'] },
   { title: '状态', key: 'reviewStatus', width: 80 },
-  { title: '创建时间', dataIndex: 'createTime', width: 160 },
-  { title: '操作', key: 'action', width: 170, fixed: 'right' as const },
+  { title: '创建时间', dataIndex: 'createTime', width: 160, responsive: ['md'] },
+  { title: '操作', key: 'action', width: 170, fixed: 'right' },
 ]
+
+// 手机端：去 fixed（无横滚）、只留缩略图/状态小宽度，名称/操作均分剩余宽度
+const MOBILE_WIDTH: Record<string, number> = { url: 64, reviewStatus: 70, action: 100 }
+const displayColumns = computed(() =>
+  isMobile.value
+    ? columns.map((c) => ({
+        ...c,
+        fixed: undefined,
+        width: MOBILE_WIDTH[('dataIndex' in c ? c.dataIndex : c.key) as string],
+      }))
+    : columns,
+)
 
 // 归属只用后端已有的两个条件：公共图库 -> nullSpaceId（spaceId IS NULL）；指定空间 -> spaceId 等值。
 // "所有私有空间"这一档要后端补 isNotNull 条件，暂不做，所以私有空间只能逐个指定

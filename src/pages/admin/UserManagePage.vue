@@ -2,37 +2,47 @@
   <div class="user-manage-page">
     <a-card>
       <!-- 搜索表单 -->
-      <a-form layout="inline" :model="searchParams" @finish="doSearch">
-        <a-form-item label="账号">
-          <a-input v-model:value="searchParams.userAccount" placeholder="输入账号" allow-clear />
-        </a-form-item>
-        <a-form-item label="昵称">
-          <a-input v-model:value="searchParams.userName" placeholder="输入昵称" allow-clear />
-        </a-form-item>
-        <a-form-item label="角色">
-          <a-select
-            v-model:value="searchParams.userRole"
-            placeholder="选择角色"
-            allow-clear
-            style="width: 120px"
-            :options="roleOptions"
-          />
-        </a-form-item>
-        <a-form-item>
-          <a-button type="primary" html-type="submit">搜索</a-button>
-        </a-form-item>
-        <a-form-item>
-          <a-button type="primary" ghost @click="openAddModal">新增用户</a-button>
-        </a-form-item>
+      <a-form layout="vertical" :model="searchParams" @finish="doSearch">
+        <a-row :gutter="16">
+          <a-col :xs="24" :sm="12" :md="6">
+            <a-form-item label="账号">
+              <a-input v-model:value="searchParams.userAccount" placeholder="输入账号" allow-clear />
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="6">
+            <a-form-item label="昵称">
+              <a-input v-model:value="searchParams.userName" placeholder="输入昵称" allow-clear />
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="6">
+            <a-form-item label="角色">
+              <a-select
+                v-model:value="searchParams.userRole"
+                placeholder="选择角色"
+                allow-clear
+                :options="roleOptions"
+              />
+            </a-form-item>
+          </a-col>
+          <a-col :xs="24" :sm="12" :md="6">
+            <a-form-item label=" ">
+              <a-space wrap>
+                <a-button type="primary" html-type="submit">搜索</a-button>
+                <a-button type="primary" ghost @click="openAddModal">新增用户</a-button>
+              </a-space>
+            </a-form-item>
+          </a-col>
+        </a-row>
       </a-form>
 
       <!-- 用户表格 -->
       <a-table
         style="margin-top: 16px"
-        :columns="columns"
+        :columns="displayColumns"
         :data-source="dataList"
         :pagination="pagination"
         :loading="loading"
+        :table-layout="isMobile ? 'fixed' : undefined"
         row-key="id"
         @change="doTableChange"
       >
@@ -51,15 +61,21 @@
             {{ record.createTime ? dayjs(record.createTime).format('YYYY-MM-DD HH:mm:ss') : '-' }}
           </template>
           <template v-else-if="column.key === 'action'">
-            <a-space>
-              <a-button type="link" size="small" @click="openEditModal(record)">编辑</a-button>
+            <a-space wrap>
+              <a-button type="link" size="small" aria-label="编辑" @click="openEditModal(record)">
+                <EditOutlined class="act-icon" />
+                <span class="act-label">编辑</span>
+              </a-button>
               <a-popconfirm
                 :title="`确定删除用户「${record.userName ?? record.userAccount}」吗？他的空间与全部图片会一并删除，且不可恢复`"
                 ok-text="删除"
                 :ok-button-props="{ danger: true }"
                 @confirm="doDelete(record.id)"
               >
-                <a-button type="link" size="small" danger>删除</a-button>
+                <a-button type="link" size="small" danger aria-label="删除">
+                  <DeleteOutlined class="act-icon" />
+                  <span class="act-label">删除</span>
+                </a-button>
               </a-popconfirm>
             </a-space>
           </template>
@@ -131,7 +147,10 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
+import type { TableColumnsType } from 'ant-design-vue'
+import { DeleteOutlined, EditOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
+import { useMobile } from '@/composables/useMobile'
 import {
   addUser,
   deleteUser,
@@ -145,17 +164,31 @@ const roleOptions = [
   { value: 'admin', label: '管理员' },
 ]
 
-const columns = [
-  { title: 'ID', dataIndex: 'id', width: 180 },
+// 手机端只留 头像/账号/角色/操作，其余次要列隐藏（额度等仍在编辑弹窗里可改）
+const columns: TableColumnsType = [
+  { title: 'ID', dataIndex: 'id', width: 180, responsive: ['md'] },
   { title: '头像', dataIndex: 'userAvatar', width: 80 },
   { title: '账号', dataIndex: 'userAccount' },
-  { title: '昵称', dataIndex: 'userName' },
-  { title: '简介', dataIndex: 'userProfile', ellipsis: true },
+  { title: '昵称', dataIndex: 'userName', responsive: ['md'] },
+  { title: '简介', dataIndex: 'userProfile', ellipsis: true, responsive: ['md'] },
   { title: '角色', dataIndex: 'userRole', width: 100 },
-  { title: 'AI 额度', dataIndex: 'aiQuota', width: 90 },
-  { title: '创建时间', dataIndex: 'createTime', width: 170 },
+  { title: 'AI 额度', dataIndex: 'aiQuota', width: 90, responsive: ['md'] },
+  { title: '创建时间', dataIndex: 'createTime', width: 170, responsive: ['md'] },
   { title: '操作', key: 'action', width: 150 },
 ]
+
+const isMobile = useMobile()
+
+// 手机端只留头像/角色小宽度，账号/操作均分剩余宽度，避免写死宽度超屏被裁
+const MOBILE_WIDTH: Record<string, number> = { userAvatar: 64, userRole: 70, action: 100 }
+const displayColumns = computed(() =>
+  isMobile.value
+    ? columns.map((c) => ({
+        ...c,
+        width: MOBILE_WIDTH[('dataIndex' in c ? c.dataIndex : c.key) as string],
+      }))
+    : columns,
+)
 
 // 搜索参数（对应后端 UserQueryRequest）
 const searchParams = reactive<API.UserQueryRequest>({
