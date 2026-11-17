@@ -12,12 +12,14 @@
           <a-tabs v-else v-model:active-key="uploadType">
             <a-tab-pane key="file" tab="文件上传">
               <PictureUpload
-                :picture="picture"
+                ref="pictureUploadRef"
                 :space-id="spaceId"
                 :file="localFile"
+                :saved-ids="savedIds"
                 :on-file-select="onFileSelect"
-                :on-success="onUploadSuccess"
                 @update:uploading="fileUploading = $event"
+                @update:multi="multiMode = $event"
+                @select="onSelectPicture"
               />
             </a-tab-pane>
             <a-tab-pane key="url" tab="URL 上传" force-render>
@@ -29,6 +31,8 @@
               />
             </a-tab-pane>
           </a-tabs>
+          <!-- 多张模式：记录已逐张建好，"完成"只是离开本页，未保存的信息按默认文件名留存 -->
+          <a-button v-if="multiMode" block class="finish-btn" @click="finishMulti">完成</a-button>
         </a-col>
         <!-- 图片信息表单（上传图片后才展示） -->
         <a-col v-if="picture" :xs="24" :md="14">
@@ -73,7 +77,7 @@
                   :loading="submitLoading"
                   :disabled="!picture?.id"
                 >
-                  {{ pictureId ? '保存修改' : '创建图片' }}
+                  {{ pictureId ? '保存修改' : multiMode ? '保存信息' : '创建图片' }}
                 </a-button>
                 <a-button
                   html-type="button"
@@ -135,6 +139,10 @@ onBeforeRouteLeave(() => {
 
 const picture = ref<API.PictureVO>()
 const submitLoading = ref(false)
+// 多张模式：队列 ≥2 张时由 PictureUpload 置真；保存后留在本页逐张填信息
+const multiMode = ref(false)
+const savedIds = ref<string[]>([])
+const pictureUploadRef = ref<InstanceType<typeof PictureUpload>>()
 /** 公共图库的图被非管理员编辑后会重新进入待审核，首页暂时看不到，提示要讲清这不是丢了 */
 const needReReview = computed(
   () => loginUserStore.loginUser.userRole !== 'admin' && !picture.value?.spaceId,
@@ -296,8 +304,24 @@ const handleAiGenerateClick = () => {
   })
 }
 
-const onFileSelect = (file: File) => {
+const onFileSelect = (file: File | undefined) => {
   localFile.value = file
+}
+
+/** 队列点选/首张自动选中：表单整份切到该图，停掉上一张的 AI 轮询 */
+const onSelectPicture = (p: API.PictureVO) => {
+  stopAiPolling()
+  aiLoading.value = false
+  picture.value = p
+  pictureForm.id = p.id
+  pictureForm.name = p.name
+  pictureForm.introduction = p.introduction
+  pictureForm.category = p.category
+  pictureForm.tags = p.tags
+}
+
+const finishMulti = () => {
+  router.push(spaceId.value ? `/space/${spaceId.value}` : '/my_pictures')
 }
 
 /** URL 上传后本地文件已不是当前这张图的来源，必须清掉，否则「编辑图片」会拿旧文件覆盖新图 */
@@ -317,6 +341,16 @@ const handleSubmit = async (values: API.PictureEditRequest) => {
   try {
     const res = await editPicture({ ...values, id })
     if (res.data.code === 0) {
+      // 多张模式：保存不离开，标"已保存"后手动点下一张
+      if (!pictureId.value && multiMode.value) {
+        if (!savedIds.value.includes(String(id))) {
+          savedIds.value.push(String(id))
+        }
+        // 表单值写回队列，切走再切回能加载到已保存的内容
+        pictureUploadRef.value?.updatePicture({ ...picture.value, ...values })
+        message.success(needReReview.value ? '已保存，审核通过后在首页展示' : '已保存，可继续编辑下一张')
+        return
+      }
       const successTip = !pictureId.value
         ? '图片创建成功'
         : needReReview.value
@@ -361,5 +395,9 @@ onUnmounted(stopAiPolling)
   margin-top: 8px;
   color: var(--color-text-tertiary);
   font-size: 12px;
+}
+
+.finish-btn {
+  margin-top: 12px;
 }
 </style>
