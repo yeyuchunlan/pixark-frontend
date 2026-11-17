@@ -40,7 +40,9 @@
         </a-row>
       </a-form>
 
+      <!-- key 随断点重挂载：antd 的 scroll 内部状态在 {x}→undefined 时不收敛 -->
       <a-table
+        :key="isMobile ? 'm' : 'd'"
         style="margin-top: 16px"
         :columns="displayColumns"
         :data-source="dataList"

@@ -94,7 +94,9 @@
       />
 
       <!-- 主表只留决策列，格式/大小/审核详情等次要信息收进展开行，避免整表宽到要横向滚动 -->
+      <!-- key 随断点重挂载：antd 的 scroll 内部状态在 {x}→undefined 时不收敛 -->
       <a-table
+        :key="isMobile ? 'm' : 'd'"
         style="margin-top: 16px"
         size="small"
         :columns="displayColumns"

@@ -34,7 +34,9 @@
         </a-row>
       </a-form>
 
+      <!-- key 随断点重挂载：antd 的 scroll 内部状态在 {x}→undefined 时不收敛，不重挂载会留着桌面宽表被裁 -->
       <a-table
+        :key="isMobile ? 'm' : 'd'"
         :columns="displayColumns"
         :data-source="pictureList"
         :pagination="pagination"
