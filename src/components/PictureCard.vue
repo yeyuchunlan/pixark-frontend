@@ -32,17 +32,6 @@
         @change="onToggle"
       />
 
-      <!-- 悬停快捷动作：不进详情页就能下载/复制链接。
-           放右下角，避开左上的批量勾选和右上管理页的 actions 插槽 -->
-      <div v-if="!selectable" class="quick-actions" @click.stop>
-        <button type="button" class="quick-btn" title="下载" aria-label="下载图片" @click="doDownload">
-          <DownloadOutlined />
-        </button>
-        <button type="button" class="quick-btn" title="复制链接" aria-label="复制图片链接" @click="doCopyLink">
-          <LinkOutlined />
-        </button>
-      </div>
-
       <span v-if="isGif && !selectable" class="gif-badge">GIF</span>
 
       <div v-if="showActions" class="actions" @click.stop>
@@ -58,9 +47,6 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { message } from 'ant-design-vue'
-import { DownloadOutlined, LinkOutlined } from '@ant-design/icons-vue'
-import { copyText, downloadImage } from '@/utils'
 import loadFailImg from '@/assets/states/state-load-fail.svg'
 
 interface Props {
@@ -93,22 +79,6 @@ const onClick = () => emit('click', props.picture)
 
 /** 动图角标：缩略图可能被转成 webp，所以按原图 URL 判断 */
 const isGif = computed(() => /\.gif(\?|$)/i.test(props.picture.url ?? ''))
-
-const doDownload = () => {
-  downloadImage(props.picture.url, props.picture.name)
-}
-
-const doCopyLink = async () => {
-  if (props.picture.id === undefined) {
-    return
-  }
-  try {
-    await copyText(`${window.location.origin}/picture/${props.picture.id}`)
-    message.success('链接已复制')
-  } catch {
-    message.error('复制失败，请进详情页手动复制')
-  }
-}
 
 // PictureVO.id 在生成的类型里是可选的，这里挡一下再往外抛，
 // 免得 undefined 流进 selectedIds 变成"能勾上一个没有 id 的项"
@@ -232,51 +202,6 @@ const onToggle = () => {
   padding: 2px 6px;
   border-radius: 4px;
   background: var(--color-bg-container);
-}
-
-/* 悬停快捷动作：默认隐藏且不可点，避免触屏上 invisible 按钮截胡点击 */
-.quick-actions {
-  position: absolute;
-  right: 8px;
-  bottom: 8px;
-  z-index: 2;
-  display: flex;
-  gap: 6px;
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.15s ease;
-}
-
-@media (hover: hover) {
-  .picture-card:hover .quick-actions,
-  .quick-actions:focus-within {
-    opacity: 1;
-    visibility: visible;
-  }
-}
-
-.quick-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border: none;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.92);
-  color: #17191d;
-  font-size: 14px;
-  cursor: pointer;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
-}
-
-.quick-btn:hover {
-  background: #ffffff;
-}
-
-.quick-btn:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 2px;
 }
 
 .gif-badge {
