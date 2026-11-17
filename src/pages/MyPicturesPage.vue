@@ -6,7 +6,20 @@
         这里能看到你上传到公共图库的全部图片，包括还在审核和被退回的。公共图库的图片需审核通过后才出现在首页。
       </div>
 
-      <a-form layout="vertical" class="search-form" :model="filters" @finish="doSearch">
+      <!-- 手机：搜索收进一条 bar，其余筛选收折；桌面保持原表单 -->
+      <div v-if="isMobile" class="filter-bar">
+        <a-input v-model:value="filters.name" placeholder="图片名称" allow-clear @press-enter="doSearch" />
+        <a-button @click="filterOpen = !filterOpen">
+          筛选<template v-if="filterCount"> · {{ filterCount }}</template>
+          <DownOutlined class="filter-caret" :class="{ open: filterOpen }" />
+        </a-button>
+      </div>
+      <a-form
+        layout="vertical"
+        :class="['search-form', { 'filter-open': filterOpen }]"
+        :model="filters"
+        @finish="doSearch"
+      >
         <a-row :gutter="16">
           <a-col :xs="24" :sm="12" :md="8">
             <a-form-item label="审核状态">
@@ -18,7 +31,7 @@
               />
             </a-form-item>
           </a-col>
-          <a-col :xs="24" :sm="12" :md="8">
+          <a-col :xs="24" :sm="12" :md="8" class="filter-primary">
             <a-form-item label="名称">
               <a-input v-model:value="filters.name" placeholder="图片名称" allow-clear />
             </a-form-item>
@@ -34,8 +47,64 @@
         </a-row>
       </a-form>
 
+      <!-- 手机：卡片列表（图像主导+单条操作，表格范式在小屏名称/操作列必挤） -->
+      <a-spin v-if="isMobile" :spinning="loading">
+        <div class="m-list">
+          <MobilePictureCard
+            v-for="record in pictureList"
+            :key="record.id"
+            :picture="record"
+            :expanded="expandedId === String(record.id)"
+            @toggle="toggleExpand(record.id)"
+          >
+            <template #meta>
+              {{ record.category || '未分类' }} ·
+              {{ record.createTime ? dayjs(record.createTime).format('YYYY-MM-DD') : '-' }}
+            </template>
+            <template #actions>
+              <a-button type="link" size="small" @click="goDetail(record.id)">查看</a-button>
+            </template>
+            <template #more>
+              <a-menu-item
+                v-if="record.reviewStatus === PIC_REVIEW_STATUS_ENUM.REJECT"
+                @click="goEdit(record.id)"
+              >
+                修改重审
+              </a-menu-item>
+              <a-menu-item danger @click="confirmDeleteCard(record.id)">删除</a-menu-item>
+            </template>
+            <template #detail>
+              <a-descriptions :column="1" size="small">
+                <a-descriptions-item label="图片 ID">{{ record.id }}</a-descriptions-item>
+                <a-descriptions-item label="格式">{{ record.picFormat || '-' }}</a-descriptions-item>
+                <a-descriptions-item label="尺寸">
+                  {{ record.picWidth && record.picHeight ? `${record.picWidth} x ${record.picHeight}` : '-' }}
+                </a-descriptions-item>
+                <a-descriptions-item label="大小">{{ formatSize(record.picSize) }}</a-descriptions-item>
+                <a-descriptions-item label="审核时间">
+                  {{ record.reviewTime ? dayjs(record.reviewTime).format('YYYY-MM-DD HH:mm:ss') : '-' }}
+                </a-descriptions-item>
+                <a-descriptions-item label="审核信息">{{ record.reviewMessage || '-' }}</a-descriptions-item>
+                <a-descriptions-item label="简介">{{ record.introduction || '-' }}</a-descriptions-item>
+              </a-descriptions>
+            </template>
+          </MobilePictureCard>
+          <a-empty v-if="!pictureList.length && !loading" description="暂无图片" />
+        </div>
+        <a-pagination
+          class="m-pagination"
+          simple
+          size="small"
+          :current="pagination.current"
+          :page-size="pagination.pageSize"
+          :total="pagination.total"
+          @change="onMobilePage"
+        />
+      </a-spin>
+
       <!-- key 随断点重挂载：antd 的 scroll 内部状态在 {x}→undefined 时不收敛，不重挂载会留着桌面宽表被裁 -->
       <a-table
+        v-else
         :key="isMobile ? 'm' : 'd'"
         :columns="displayColumns"
         :data-source="pictureList"
@@ -113,11 +182,12 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { message, Modal } from 'ant-design-vue'
 import type { TableColumnsType } from 'ant-design-vue'
-import { DeleteOutlined, EditOutlined, EyeOutlined } from '@ant-design/icons-vue'
+import { DeleteOutlined, DownOutlined, EditOutlined, EyeOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
 import { deletePicture, listMyPictureVOByPage } from '@/api/pictureController'
+import MobilePictureCard from '@/components/MobilePictureCard.vue'
 import { useMobile } from '@/composables/useMobile'
 import { formatSize } from '@/utils'
 import {
@@ -203,7 +273,34 @@ const fetchData = async () => {
 
 const doSearch = () => {
   pagination.current = 1
+  filterOpen.value = false
   fetchData()
+}
+
+/* ---- 手机卡片列表 ---- */
+const expandedId = ref<string | null>(null)
+const filterOpen = ref(false)
+const filterCount = computed(() => (filters.reviewStatus !== undefined ? 1 : 0))
+
+const toggleExpand = (id: number | string) => {
+  const key = String(id)
+  expandedId.value = expandedId.value === key ? null : key
+}
+
+const onMobilePage = (page: number) => {
+  pagination.current = page
+  fetchData()
+}
+
+// ⋯ 菜单里放不了 popconfirm（菜单点击即关闭），删除改用 Modal 二次确认
+const confirmDeleteCard = (id: number | string) => {
+  Modal.confirm({
+    title: '确定要删除这张图片吗？',
+    okText: '删除',
+    okType: 'danger',
+    cancelText: '取消',
+    onOk: () => doDelete(id),
+  })
 }
 
 const doReset = () => {
@@ -265,5 +362,52 @@ onMounted(() => {
 
 .search-form {
   margin-bottom: 16px;
+}
+
+/* ---- 手机：筛选收折 + 卡片列表 ---- */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filter-bar :deep(.ant-input-affix-wrapper) {
+  flex: 1;
+}
+
+.filter-caret {
+  margin-left: 4px;
+  font-size: 10px;
+  transition: transform 0.2s ease;
+}
+
+.filter-caret.open {
+  transform: rotate(180deg);
+}
+
+.m-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.m-pagination {
+  margin-top: 16px;
+  text-align: right;
+}
+
+@media (max-width: 768px) {
+  /* 名称搜索已在 filter-bar 里，面板只留其余筛选；收折时整块隐藏 */
+  .search-form {
+    display: none;
+  }
+
+  .search-form.filter-open {
+    display: block;
+  }
+
+  .search-form .filter-primary {
+    display: none;
+  }
 }
 </style>

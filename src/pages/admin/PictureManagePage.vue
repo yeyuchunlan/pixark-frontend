@@ -3,10 +3,28 @@
     <a-card>
       <div class="page-title">图片管理</div>
 
+      <!-- 手机：搜索收进一条 bar，其余筛选收折；桌面保持原表单 -->
+      <div v-if="isMobile" class="filter-bar">
+        <a-input
+          v-model:value="searchParams.searchText"
+          placeholder="名称 / 简介"
+          allow-clear
+          @press-enter="doSearch"
+        />
+        <a-button @click="filterOpen = !filterOpen">
+          筛选<template v-if="filterCount"> · {{ filterCount }}</template>
+          <DownOutlined class="filter-caret" :class="{ open: filterOpen }" />
+        </a-button>
+      </div>
       <!-- 搜索表单：固定两行栅格。第一行常用四项，第二行归属 + 右对齐的操作按钮 -->
-      <a-form layout="vertical" class="search-form" :model="searchParams" @finish="doSearch">
+      <a-form
+        layout="vertical"
+        :class="['search-form', { 'filter-open': filterOpen }]"
+        :model="searchParams"
+        @finish="doSearch"
+      >
         <a-row :gutter="16">
-          <a-col :xs="24" :sm="12" :md="6">
+          <a-col :xs="24" :sm="12" :md="6" class="filter-primary">
             <a-form-item label="关键词">
               <a-input v-model:value="searchParams.searchText" placeholder="名称 / 简介" allow-clear />
             </a-form-item>
@@ -94,8 +112,84 @@
       />
 
       <!-- 主表只留决策列，格式/大小/审核详情等次要信息收进展开行，避免整表宽到要横向滚动 -->
+      <!-- 手机：卡片列表，审核主操作外露、编辑/删除收 ⋯，点卡片原地展开详情 -->
+      <a-spin v-if="isMobile" :spinning="loading" class="m-spin">
+        <div class="m-list">
+          <MobilePictureCard
+            v-for="record in dataList"
+            :key="record.id"
+            :picture="record"
+            :expanded="expandedId === String(record.id)"
+            @toggle="toggleExpand(record.id)"
+          >
+            <template #meta>
+              {{ record.spaceId ? '私有空间' : '公共图库' }} · {{ record.category || '未分类' }} ·
+              {{ record.createTime ? dayjs(record.createTime).format('YYYY-MM-DD') : '-' }}
+            </template>
+            <template #actions>
+              <template v-if="!record.spaceId">
+                <a-button
+                  v-if="record.reviewStatus !== PIC_REVIEW_STATUS_ENUM.PASS"
+                  type="primary"
+                  size="small"
+                  @click="doReview(record, PIC_REVIEW_STATUS_ENUM.PASS)"
+                >
+                  通过
+                </a-button>
+                <a-button
+                  v-if="record.reviewStatus !== PIC_REVIEW_STATUS_ENUM.REJECT"
+                  size="small"
+                  danger
+                  @click="openRejectModal(record)"
+                >
+                  拒绝
+                </a-button>
+              </template>
+              <span v-else class="readonly-hint">只读</span>
+            </template>
+            <template v-if="!record.spaceId" #more>
+              <a-menu-item @click="doEdit(record.id)">编辑</a-menu-item>
+              <a-menu-item danger @click="confirmDeleteCard(record.id)">删除</a-menu-item>
+            </template>
+            <template #detail>
+              <a-descriptions :column="1" size="small">
+                <a-descriptions-item label="图片 ID">{{ record.id }}</a-descriptions-item>
+                <a-descriptions-item label="创建用户 ID">{{ record.userId ?? '-' }}</a-descriptions-item>
+                <a-descriptions-item label="所属空间 ID">
+                  {{ record.spaceId ?? '（公共图库，无空间）' }}
+                </a-descriptions-item>
+                <a-descriptions-item label="格式">{{ record.picFormat ?? '-' }}</a-descriptions-item>
+                <a-descriptions-item label="尺寸">
+                  {{ record.picWidth ?? '-' }} x {{ record.picHeight ?? '-' }}
+                </a-descriptions-item>
+                <a-descriptions-item label="大小">
+                  {{ record.picSize != null ? formatSize(Number(record.picSize)) : '-' }}
+                </a-descriptions-item>
+                <a-descriptions-item label="审核信息">{{ record.reviewMessage ?? '-' }}</a-descriptions-item>
+                <a-descriptions-item label="审核人">{{ record.reviewerId ?? '-' }}</a-descriptions-item>
+                <a-descriptions-item label="审核时间">
+                  {{ record.reviewTime ? dayjs(record.reviewTime).format('YYYY-MM-DD HH:mm:ss') : '-' }}
+                </a-descriptions-item>
+                <a-descriptions-item label="简介">{{ record.introduction || '-' }}</a-descriptions-item>
+              </a-descriptions>
+            </template>
+          </MobilePictureCard>
+          <a-empty v-if="!dataList.length && !loading" description="暂无图片" />
+        </div>
+        <a-pagination
+          class="m-pagination"
+          simple
+          size="small"
+          :current="searchParams.current"
+          :page-size="searchParams.pageSize"
+          :total="total"
+          @change="onMobilePage"
+        />
+      </a-spin>
+
       <!-- key 随断点重挂载：antd 的 scroll 内部状态在 {x}→undefined 时不收敛 -->
       <a-table
+        v-else
         :key="isMobile ? 'm' : 'd'"
         style="margin-top: 16px"
         size="small"
@@ -264,10 +358,11 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
+import { message, Modal } from 'ant-design-vue'
 import type { TableColumnsType } from 'ant-design-vue'
-import { CheckOutlined, CloseOutlined, DeleteOutlined, EditOutlined } from '@ant-design/icons-vue'
+import { CheckOutlined, CloseOutlined, DeleteOutlined, DownOutlined, EditOutlined } from '@ant-design/icons-vue'
 import dayjs from 'dayjs'
+import MobilePictureCard from '@/components/MobilePictureCard.vue'
 import { useMobile } from '@/composables/useMobile'
 import {
   deletePicture,
@@ -439,7 +534,41 @@ const doSearch = () => {
   searchParams.nullSpaceId = scope === 'public' ? true : undefined
   searchParams.spaceId = scope === 'space' ? spaceFilter.value : undefined
   searchParams.current = 1
+  filterOpen.value = false
   fetchData()
+}
+
+/* ---- 手机卡片列表 ---- */
+const expandedId = ref<string | null>(null)
+const filterOpen = ref(false)
+const filterCount = computed(
+  () =>
+    [searchParams.category, searchParams.reviewStatus, spaceScope.value].filter(
+      (v) => v !== undefined && v !== null && v !== '',
+    ).length +
+    (searchParams.tags?.length ? 1 : 0) +
+    (spaceFilter.value ? 1 : 0),
+)
+
+const toggleExpand = (id: number | string) => {
+  const key = String(id)
+  expandedId.value = expandedId.value === key ? null : key
+}
+
+const onMobilePage = (page: number) => {
+  searchParams.current = page
+  fetchData()
+}
+
+// ⋯ 菜单里放不了 popconfirm（菜单点击即关闭），删除改用 Modal 二次确认
+const confirmDeleteCard = (id: number | string) => {
+  Modal.confirm({
+    title: '确定要删除该图片吗？',
+    okText: '删除',
+    okType: 'danger',
+    cancelText: '取消',
+    onOk: () => doDelete(id),
+  })
 }
 
 /** 清掉地址栏里的 spaceId，否则用户重置后刷新页面，筛选会被 query 又带回来 */
@@ -595,6 +724,57 @@ onMounted(() => {
 .search-form :deep(.ant-input-affix-wrapper),
 .search-form :deep(.ant-select) {
   width: 100%;
+}
+
+/* ---- 手机：筛选收折 + 卡片列表 ---- */
+.filter-bar {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.filter-bar :deep(.ant-input-affix-wrapper) {
+  flex: 1;
+}
+
+.filter-caret {
+  margin-left: 4px;
+  font-size: 10px;
+  transition: transform 0.2s ease;
+}
+
+.filter-caret.open {
+  transform: rotate(180deg);
+}
+
+.m-spin {
+  margin-top: 16px;
+}
+
+.m-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.m-pagination {
+  margin-top: 16px;
+  text-align: right;
+}
+
+@media (max-width: 768px) {
+  /* 关键词搜索已在 filter-bar 里，面板只留其余筛选；收折时整块隐藏 */
+  .search-form {
+    display: none;
+  }
+
+  .search-form.filter-open {
+    display: block;
+  }
+
+  .search-form .filter-primary {
+    display: none;
+  }
 }
 
 .space-filter-tip {
