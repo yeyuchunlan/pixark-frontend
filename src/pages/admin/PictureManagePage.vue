@@ -605,7 +605,12 @@ const reviewStatusColor = (status?: number) => {
 }
 
 /** 审核图片（通过 / 拒绝）；拒绝理由留空则用默认文案。返回 true 表示后端已受理 */
-const doReview = async (record: API.Picture, reviewStatus: number, reason?: string): Promise<boolean> => {
+// 表格插槽给的是 Record<string, any>，入参放宽避免模板层强转
+const doReview = async (
+  record: API.Picture | Record<string, any>,
+  reviewStatus: number,
+  reason?: string,
+): Promise<boolean> => {
   const reviewMessage = reason?.trim()
     ? reason.trim()
     : reviewStatus === PIC_REVIEW_STATUS_ENUM.PASS
@@ -631,8 +636,9 @@ const rejectLoading = ref(false)
 const rejectReason = ref('')
 const rejectTarget = ref<API.Picture>()
 
-const openRejectModal = (record: API.Picture) => {
-  rejectTarget.value = record
+const openRejectModal = (record: API.Picture | Record<string, any>) => {
+  // 只读展示与提交 id，模板层给的是宽类型，这里收回具体类型
+  rejectTarget.value = record as API.Picture
   rejectReason.value = ''
   rejectOpen.value = true
 }

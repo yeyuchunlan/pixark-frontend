@@ -1,19 +1,14 @@
 <template>
   <div class="space-detail-page">
-    <a-breadcrumb class="crumbs">
-      <a-breadcrumb-item><a class="crumb-link" @click="router.push('/')">首页</a></a-breadcrumb-item>
-      <a-breadcrumb-item><a class="crumb-link" @click="router.push('/my_spaces')">我的空间</a></a-breadcrumb-item>
-      <a-breadcrumb-item>{{ space?.spaceName || '空间详情' }}</a-breadcrumb-item>
-    </a-breadcrumb>
     <!-- 空间信息 + 搜索区 -->
-    <a-card v-if="space" style="margin-bottom: 16px">
+    <a-card v-if="space" class="space-head-card" style="margin-bottom: 16px">
       <a-space style="width: 100%; justify-content: space-between" wrap>
         <a-space>
           <FolderOutlined style="color: var(--color-primary); font-size: 20px" />
           <span style="font-size: 18px; font-weight: 600">{{ space.spaceName }}</span>
           <a-tag :color="levelColor(space.spaceLevel)">{{ levelText(space.spaceLevel) }}</a-tag>
         </a-space>
-        <a-space wrap>
+        <a-space class="desktop-toolbar" wrap>
           <a-button type="primary" @click="goUploadPage">+ 上传图片</a-button>
           <a-button @click="toggleBatchMode">{{ batchMode ? '退出批量' : '批量管理' }}</a-button>
           <a-button @click="showSearch = !showSearch">{{ showSearch ? '收起搜索' : '搜索' }}</a-button>
@@ -31,8 +26,36 @@
             <a-button danger>删除空间</a-button>
           </a-popconfirm>
         </a-space>
+
+        <!-- 移动端：只留主操作，其余收进「更多」 -->
+        <div class="mobile-toolbar">
+          <a-button type="primary" @click="goUploadPage">+ 上传图片</a-button>
+          <a-dropdown trigger="click" placement="bottomRight">
+            <a-button>
+              更多
+              <EllipsisOutlined />
+            </a-button>
+            <template #overlay>
+              <a-menu>
+                <a-menu-item key="batch" @click="toggleBatchMode">
+                  {{ batchMode ? '退出批量' : '批量管理' }}
+                </a-menu-item>
+                <a-menu-item key="search" @click="showSearch = !showSearch">
+                  {{ showSearch ? '收起搜索' : '搜索' }}
+                </a-menu-item>
+                <a-menu-item key="rename" @click="doEdit">改名</a-menu-item>
+                <a-menu-item key="analyze" @click="goAnalyze">
+                  <BarChartOutlined />
+                  空间分析
+                </a-menu-item>
+                <a-menu-divider />
+                <a-menu-item key="delete" danger @click="confirmDeleteSpace">删除空间</a-menu-item>
+              </a-menu>
+            </template>
+          </a-dropdown>
+        </div>
       </a-space>
-      <a-descriptions :column="2" size="small" style="margin-top: 12px">
+      <a-descriptions :column="{ xs: 1, sm: 2 }" size="small" style="margin-top: 12px">
         <a-descriptions-item label="已用大小">
           {{ formatSize(space.totalSize) }} / {{ formatSize(space.maxSize) }}
         </a-descriptions-item>
@@ -43,7 +66,7 @@
 
       <!-- 高级搜索 + 颜色搜索 -->
       <div v-if="showSearch" class="search-area">
-        <a-form layout="inline" :model="searchForm" @finish="doSearch">
+        <a-form :layout="isMobile ? 'vertical' : 'inline'" :model="searchForm" @finish="doSearch">
           <a-form-item label="关键词">
             <a-input v-model:value="searchForm.searchText" placeholder="名称 / 简介" allow-clear style="width: 140px" />
           </a-form-item>
@@ -109,7 +132,7 @@
     </a-card>
 
     <!-- 批量操作工具栏 -->
-    <a-card v-if="batchMode" style="margin-bottom: 16px">
+    <a-card v-if="batchMode" class="batch-toolbar-card" style="margin-bottom: 16px">
       <a-space wrap>
         <span>已选 {{ selectedIds.length }} 项</span>
         <a-button type="primary" :disabled="!selectedIds.length" @click="openBatchEdit">批量改信息</a-button>
@@ -153,14 +176,26 @@
         v-model:current="searchParams.current"
         v-model:page-size="searchParams.pageSize"
         :total="total"
+        :simple="isMobile"
         show-less-items
+        class="list-pagination"
         style="margin-top: 24px; text-align: right"
         @change="fetchPictures"
       />
     </template>
 
+    <!-- 移动端批量操作：底部浮现，桌面仍用上方工具栏 -->
+    <MobileActionBar v-if="batchMode" class="batch-bar">
+      <span class="batch-count">已选 {{ selectedIds.length }} 项</span>
+      <a-button size="small" type="primary" :disabled="!selectedIds.length" @click="openBatchEdit">改信息</a-button>
+      <a-button size="small" :disabled="!selectedIds.length" @click="openBatchRename">重命名</a-button>
+      <a-button size="small" :disabled="!dataList.length" @click="toggleSelectPage">
+        {{ allPageSelected ? '取消全选' : '全选本页' }}
+      </a-button>
+    </MobileActionBar>
+
     <!-- 改名弹窗 -->
-    <a-modal v-model:open="showEditModal" title="修改空间名称" @ok="handleEdit">
+    <a-modal v-model:open="showEditModal" title="修改空间名称" :width="isMobile ? '92vw' : 520" @ok="handleEdit">
       <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 18 }">
         <a-form-item label="空间名称">
           <a-input v-model:value="editForm.spaceName" placeholder="请输入空间名称" />
@@ -169,7 +204,7 @@
     </a-modal>
 
     <!-- 批量改信息弹窗 -->
-    <a-modal v-model:open="showBatchEditModal" title="批量修改分类 / 标签" @ok="handleBatchEdit">
+    <a-modal v-model:open="showBatchEditModal" title="批量修改分类 / 标签" :width="isMobile ? '92vw' : 520" @ok="handleBatchEdit">
       <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 18 }">
         <a-form-item label="分类">
           <a-auto-complete
@@ -192,7 +227,7 @@
     </a-modal>
 
     <!-- 批量重命名弹窗 -->
-    <a-modal v-model:open="showBatchRenameModal" title="批量重命名" @ok="handleBatchRename">
+    <a-modal v-model:open="showBatchRenameModal" title="批量重命名" :width="isMobile ? '92vw' : 520" @ok="handleBatchRename">
       <a-form :label-col="{ span: 5 }" :wrapper-col="{ span: 18 }">
         <a-form-item label="命名规则">
           <a-input v-model:value="batchRenameForm.nameRule" placeholder="如：图片_{序号}" />
@@ -213,11 +248,13 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { message } from 'ant-design-vue'
-import { FolderOutlined, RobotOutlined, BarChartOutlined } from '@ant-design/icons-vue'
+import { message, Modal } from 'ant-design-vue'
+import { FolderOutlined, RobotOutlined, BarChartOutlined, EllipsisOutlined } from '@ant-design/icons-vue'
 import dayjs, { type Dayjs } from 'dayjs'
 import AiImageEditModal from '@/components/AiImageEditModal.vue'
 import PictureListView from '@/components/PictureListView.vue'
+import MobileActionBar from '@/components/mobile/MobileActionBar.vue'
+import { useMobile } from '@/composables/useMobile'
 import { formatSize } from '@/utils'
 import { useLoginUserStore } from '@/stores/useLoginUserStore'
 import {
@@ -231,6 +268,7 @@ import { deleteSpace, editSpace, listSpaceByPage, listSpaceLevels } from '@/api/
 const route = useRoute()
 const router = useRouter()
 const loginUserStore = useLoginUserStore()
+const isMobile = useMobile()
 
 const spaceId = computed(() => route.params.id as string)
 const space = ref<API.SpaceVO>()
@@ -257,7 +295,7 @@ const searchForm = reactive<{
   searchText?: string
   tags?: string[]
   category?: string
-  editRange?: [Dayjs, Dayjs] | null
+  editRange?: [Dayjs, Dayjs]
   name?: string
   introduction?: string
   picWidth?: number
@@ -326,7 +364,7 @@ const doResetSearch = () => {
     searchText: undefined,
     tags: undefined,
     category: undefined,
-    editRange: null,
+    editRange: undefined,
     name: undefined,
     introduction: undefined,
     picWidth: undefined,
@@ -565,6 +603,18 @@ const handleEdit = async () => {
   }
 }
 
+/** 移动端「更多」里的删除入口：复用同一个确认文案与删除逻辑 */
+const confirmDeleteSpace = () => {
+  Modal.confirm({
+    title: '确定删除这个空间吗？',
+    content: `空间内 ${space.value?.totalCount ?? 0} 张图片会一并删除，且不可恢复`,
+    okText: '删除',
+    okType: 'danger',
+    cancelText: '取消',
+    onOk: doDelete,
+  })
+}
+
 const doDelete = async () => {
   try {
     const res = await deleteSpace({ id: spaceId.value })
@@ -591,6 +641,10 @@ onMounted(() => {
 .space-detail-page {
   max-width: var(--page-max-width);
   margin: 0 auto;
+}
+
+.mobile-toolbar {
+  display: none;
 }
 
 .search-area {
@@ -638,5 +692,63 @@ onMounted(() => {
 
 .card-action:hover {
   color: var(--color-primary);
+}
+
+@media (max-width: 768px) {
+  .space-detail-page {
+    /* 给固定底部操作条 + 安全区让位 */
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  .desktop-toolbar {
+    display: none;
+  }
+
+  .mobile-toolbar {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .mobile-toolbar .ant-btn {
+    height: 38px;
+  }
+
+  .mobile-toolbar .ant-btn:first-child {
+    flex: 1;
+  }
+
+  /* 纵向表单里固定宽度的搜索控件会溢出，统一铺满 */
+  .search-area :deep(.ant-form-item) {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .search-area :deep(.ant-input),
+  .search-area :deep(.ant-select),
+  .search-area :deep(.ant-picker),
+  .search-area :deep(.ant-input-number) {
+    width: 100% !important;
+  }
+
+  .batch-toolbar-card {
+    display: none;
+  }
+
+  .batch-bar .batch-count {
+    flex: none;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+  }
+
+  .batch-bar .ant-btn {
+    flex: 1;
+    height: 36px;
+    padding: 0 8px;
+  }
+
+  .list-pagination {
+    text-align: center !important;
+  }
 }
 </style>

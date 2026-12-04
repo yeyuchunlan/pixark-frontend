@@ -1,18 +1,20 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import HomePage from '@/pages/HomePage.vue'
-import UserLoginPage from '@/pages/user/UserLoginPage.vue'
-import UserRegisterPage from '@/pages/user/UserRegisterPage.vue'
-import UserCenterPage from '@/pages/user/UserCenterPage.vue'
-import UserManagePage from '@/pages/admin/UserManagePage.vue'
-import PictureManagePage from '@/pages/admin/PictureManagePage.vue'
-import AddPictureBatchPage from '@/pages/admin/AddPictureBatchPage.vue'
-import SpaceManagePage from '@/pages/admin/SpaceManagePage.vue'
-import AddPicturePage from '@/pages/AddPicturePage.vue'
-import PictureDetailPage from '@/pages/PictureDetailPage.vue'
-import MySpacesPage from '@/pages/MySpacesPage.vue'
-import MyPicturesPage from '@/pages/MyPicturesPage.vue'
-import SpaceDetailPage from '@/pages/SpaceDetailPage.vue'
 import NoAuthPage from '@/pages/NoAuthPage.vue'
+
+// 除首页外全部懒加载：管理端页面与图表库不进入首屏主包，移动端首屏更轻
+const UserLoginPage = () => import('@/pages/user/UserLoginPage.vue')
+const UserRegisterPage = () => import('@/pages/user/UserRegisterPage.vue')
+const UserCenterPage = () => import('@/pages/user/UserCenterPage.vue')
+const UserManagePage = () => import('@/pages/admin/UserManagePage.vue')
+const PictureManagePage = () => import('@/pages/admin/PictureManagePage.vue')
+const AddPictureBatchPage = () => import('@/pages/admin/AddPictureBatchPage.vue')
+const SpaceManagePage = () => import('@/pages/admin/SpaceManagePage.vue')
+const AddPicturePage = () => import('@/pages/AddPicturePage.vue')
+const PictureDetailPage = () => import('@/pages/PictureDetailPage.vue')
+const MySpacesPage = () => import('@/pages/MySpacesPage.vue')
+const MyPicturesPage = () => import('@/pages/MyPicturesPage.vue')
+const SpaceDetailPage = () => import('@/pages/SpaceDetailPage.vue')
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),

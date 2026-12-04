@@ -37,7 +37,6 @@
         </p>
       </div>
     </a-layout-footer>
-    <MobileTabBar />
   </a-layout>
 </template>
 
@@ -45,7 +44,6 @@
 import { onBeforeUnmount, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import GlobalHeader from '@/components/GlobalHeader.vue'
-import MobileTabBar from '@/components/MobileTabBar.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -178,12 +176,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onSearchShortcut))
 /* 移动端：收窄页边距，底部给 Tab Bar 让位（含安全区） */
 @media (max-width: 768px) {
   .content {
-    padding: 16px 16px calc(88px + env(safe-area-inset-bottom));
+    /* 手机端无底部导航，只留安全区；二级页的固定操作条由页面自己补底部留白 */
+    padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
   }
 
   .footer {
-    /* 底部 Tab Bar 固定 56px + 安全区，页脚要给备案号留出可见空间 */
-    padding: 24px 16px calc(80px + env(safe-area-inset-bottom));
+    /* 移动端由底部 Tab 承担导航，页脚整块收起，避免和 Tab 抢占空间 */
+    display: none;
   }
 }
 </style>

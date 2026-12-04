@@ -1,13 +1,18 @@
 <template>
   <div class="picture-detail-page">
-    <a-breadcrumb class="crumbs">
-      <a-breadcrumb-item>
-        <a class="crumb-link" @click="router.push(picture.spaceId ? '/my_spaces' : '/')">
-          {{ picture.spaceId ? '我的空间' : '公共图库' }}
-        </a>
-      </a-breadcrumb-item>
-      <a-breadcrumb-item>{{ picture.name || '图片详情' }}</a-breadcrumb-item>
-    </a-breadcrumb>
+    <!-- 移动端返回条 -->
+    <div class="mobile-back">
+      <button type="button" class="mobile-back-btn" aria-label="返回" @click="goBack">
+        <ArrowLeftOutlined />
+      </button>
+      <span class="mobile-back-title">{{ picture.name || '图片详情' }}</span>
+    </div>
+
+    <!-- 桌面端返回：同一个 goBack，有站内来源就后退并恢复滚动位置 -->
+    <button type="button" class="desktop-back" @click="goBack">
+      <ArrowLeftOutlined />
+      返回
+    </button>
     <a-spin :spinning="loading">
       <div class="detail-layout">
         <!-- 图片展示：浅灰底衬，竖图横图都居中完整显示 -->
@@ -52,7 +57,7 @@
           </dl>
 
           <!-- 操作按钮：下载/分享是主路径，其余收进「更多」，避免一排按钮抢走图片的注意力 -->
-          <a-space class="actions" wrap>
+          <a-space class="actions desktop-actions" wrap>
             <!-- 下载：所有用户可用，直接从对象存储 URL 下载 -->
             <a-button type="primary" size="large" @click="doDownload">
               <DownloadOutlined />
@@ -117,7 +122,13 @@
     </section>
 
     <!-- 以图搜图弹窗 -->
-    <a-modal v-model:open="showImageSearchModal" title="以图搜图（全网相似图片）" width="760px" :footer="null">
+    <a-modal
+      v-model:open="showImageSearchModal"
+      title="以图搜图（全网相似图片）"
+      width="760px"
+      wrap-class-name="image-search-modal"
+      :footer="null"
+    >
       <a-space style="margin-bottom: 12px" wrap>
         <a-button type="primary" :loading="imageSearchPhase === 'polling'" @click="doImageSearch">开始搜索</a-button>
         <a-button v-if="imageSearchTaskId && imageSearchPhase === 'failed'" @click="startImageSearchPolling">
@@ -167,7 +178,46 @@
       <a-empty v-if="imageSearchPhase === 'done' && !imageSearchResults.length" description="未找到相似图片" />
     </a-modal>
 
-    <!-- 分享弹窗 -->
+    <!-- 移动端底部操作条：主操作常驻，不被信息区滚动带走 -->
+    <MobileActionBar class="detail-actions-bar">
+      <a-button type="primary" class="bar-btn" @click="doDownload">
+        <DownloadOutlined />
+        下载
+      </a-button>
+      <a-button v-if="canShare" class="bar-btn" @click="openShare">
+        <ShareAltOutlined />
+        分享
+      </a-button>
+      <a-dropdown v-if="isLoggedIn" trigger="click" placement="topRight">
+        <a-button class="bar-more">
+          <EllipsisOutlined />
+          更多
+        </a-button>
+        <template #overlay>
+          <a-menu>
+            <a-menu-item key="search" @click="openImageSearch">
+              <SearchOutlined />
+              以图搜图
+            </a-menu-item>
+            <a-menu-item v-if="canEdit" key="aiEdit" @click="aiEditOpen = true">
+              <RobotOutlined />
+              AI 编辑
+            </a-menu-item>
+            <a-menu-item v-if="canEdit" key="edit" @click="doEdit">
+              <EditOutlined />
+              编辑
+            </a-menu-item>
+            <a-menu-divider v-if="canEdit" />
+            <a-menu-item v-if="canEdit" key="delete" danger @click="confirmDelete">
+              <DeleteOutlined />
+              删除
+            </a-menu-item>
+          </a-menu>
+        </template>
+      </a-dropdown>
+    </MobileActionBar>
+
+    <!-- 分享弹窗：两端统一，手机也使用分享卡片 + 二维码 + 复制链接 -->
     <SharePictureModal v-model:open="shareOpen" :url="shareUrl" :picture="picture" />
 
     <!-- AI 编辑弹窗 -->
@@ -185,6 +235,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message, Modal } from 'ant-design-vue'
 import {
+  ArrowLeftOutlined,
   EditOutlined,
   DeleteOutlined,
   DownloadOutlined,
@@ -200,10 +251,13 @@ import { useLoginUserStore } from '@/stores/useLoginUserStore'
 import { downloadImage, formatSize } from '@/utils'
 import AiImageEditModal from '@/components/AiImageEditModal.vue'
 import SharePictureModal from '@/components/SharePictureModal.vue'
+import MobileActionBar from '@/components/mobile/MobileActionBar.vue'
+import { useMobile } from '@/composables/useMobile'
 
 const route = useRoute()
 const router = useRouter()
 const loginUserStore = useLoginUserStore()
+const isMobile = useMobile()
 
 const picture = ref<API.PictureVO>({ id: '' })
 const loading = ref(true)
@@ -267,9 +321,21 @@ const goRelated = (item: API.PictureVO) => {
   router.push(`/picture/${item.id}`)
 }
 
-/** 下载图片 */
+/** 下载图片：移动端浏览器保存位置因系统而异，补一句提示 */
 const doDownload = () => {
   downloadImage(picture.value.url, picture.value.name)
+  if (isMobile.value) {
+    message.info('若未自动保存，可在图片预览中长按选择「存储到照片」')
+  }
+}
+
+/** 移动端返回条：有站内来源就回退，直接打开链接则回图片所属列表 */
+const goBack = () => {
+  if (window.history.state?.back) {
+    router.back()
+    return
+  }
+  router.push(picture.value.spaceId ? `/space/${picture.value.spaceId}` : '/')
 }
 
 /** 获取图片详情 */
@@ -461,6 +527,28 @@ onMounted(() => {
 .picture-detail-page {
   max-width: 1080px;
   margin: 0 auto;
+}
+
+.mobile-back {
+  display: none;
+}
+
+.desktop-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.desktop-back:hover {
+  color: var(--color-text);
 }
 
 .detail-layout {
@@ -701,6 +789,59 @@ onMounted(() => {
 
 /* 移动端：单列，图片在上 */
 @media (max-width: 768px) {
+  .picture-detail-page {
+    /* 给固定底部操作条 + 安全区让位 */
+    padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  }
+
+  .desktop-back {
+    display: none;
+  }
+
+  .mobile-back {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 12px;
+  }
+
+  .mobile-back-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    border-radius: 50%;
+    background: var(--color-bg-container);
+    color: var(--color-text);
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .mobile-back-title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: 16px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .desktop-actions {
+    display: none;
+  }
+
+  .detail-actions-bar .bar-btn {
+    flex: 1;
+    height: 40px;
+  }
+
+  .detail-actions-bar .bar-more {
+    height: 40px;
+  }
+
   .detail-layout {
     grid-template-columns: 1fr;
     gap: 20px;
@@ -733,6 +874,23 @@ onMounted(() => {
   .related-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 10px;
+  }
+}
+</style>
+
+<style>
+/* 以图搜图弹窗在手机上接近全屏，避免 760px 固定宽度被压缩后内容溢出 */
+@media (max-width: 768px) {
+  .image-search-modal .ant-modal {
+    top: 8px;
+    max-width: calc(100vw - 16px);
+    margin: 0 auto;
+    padding-bottom: 0;
+  }
+
+  .image-search-modal .ant-modal-content {
+    max-height: calc(100dvh - 32px);
+    overflow-y: auto;
   }
 }
 </style>

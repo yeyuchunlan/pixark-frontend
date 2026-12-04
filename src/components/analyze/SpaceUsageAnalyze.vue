@@ -1,7 +1,7 @@
 <template>
   <a-card title="空间资源使用" :loading="loading" class="usage-card">
     <div class="usage-body">
-      <a-flex gap="large" wrap class="gauges">
+      <a-flex gap="large" wrap="wrap" class="gauges">
         <div class="gauge">
           <a-progress type="dashboard" :percent="data.sizeUsageRatio ?? 0" :width="116" :stroke-color="ratioColor" />
           <div class="gauge-label">存储空间</div>

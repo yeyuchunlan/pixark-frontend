@@ -180,7 +180,8 @@ const displayColumns = computed(() =>
  * 跳图片管理页并按该空间筛选。
  * 不走 /space/:id —— 那是用户端页面，管理员看别人的空间会被 checkPictureAuth 的空间归属校验拦掉
  */
-const goSpacePictures = (record: API.SpaceVO) => {
+// 表格插槽给的是 Record<string, any>，入参放宽避免模板层强转
+const goSpacePictures = (record: API.SpaceVO | Record<string, any>) => {
   router.push(`/admin/pictureManage?spaceId=${record.id}`)
 }
 
@@ -189,7 +190,7 @@ const goAnalyzeScope = (scope: 'all' | 'public') => {
   router.push({ path: '/space_analyze', query: scope === 'all' ? { queryAll: '1' } : { queryPublic: '1' } })
 }
 
-const goSpaceAnalyze = (record: API.SpaceVO) => {
+const goSpaceAnalyze = (record: API.SpaceVO | Record<string, any>) => {
   router.push({
     path: '/space_analyze',
     query: { spaceId: String(record.id), name: record.spaceName ?? '' },
@@ -268,7 +269,7 @@ const doSearch = () => {
 const showEditModal = ref(false)
 const editForm = reactive<API.SpaceEditRequest>({ id: '', spaceName: '' })
 
-const doEdit = (record: API.SpaceVO) => {
+const doEdit = (record: API.SpaceVO | Record<string, any>) => {
   editForm.id = record.id
   editForm.spaceName = record.spaceName
   showEditModal.value = true
@@ -301,7 +302,7 @@ const updateForm = reactive<API.SpaceUpdateRequest>({
 // 最大总大小以 MB 显示/编辑（后端存字节，提交时换算）
 const maxSizeMb = ref(0)
 
-const doUpdate = (record: API.SpaceVO) => {
+const doUpdate = (record: API.SpaceVO | Record<string, any>) => {
   updateForm.id = record.id
   updateForm.spaceName = record.spaceName
   updateForm.spaceLevel = record.spaceLevel
@@ -311,7 +312,11 @@ const doUpdate = (record: API.SpaceVO) => {
 }
 
 // 只响应用户手动切换级别；doUpdate 里给 spaceLevel 赋值不会触发 change，避免覆盖已有自定义限额
-const onLevelChange = (level: number) => {
+const onLevelChange = (value: unknown) => {
+  // a-select 的 change 值可能是标量或数组，统一取第一个再转数字
+  const raw = Array.isArray(value) ? value[0] : value
+  const level = Number(raw)
+  if (!Number.isFinite(level)) return
   const found = spaceLevels.value.find((l) => l.value === level)
   if (found) {
     maxSizeMb.value = Math.round(found.maxSize / 1024 / 1024)

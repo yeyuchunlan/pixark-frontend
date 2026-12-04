@@ -2,10 +2,21 @@ import { fileURLToPath, URL } from 'node:url'
 
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import Components from 'unplugin-vue-components/vite'
+import { AntDesignVueResolver } from 'unplugin-vue-components/resolvers'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    // 本地组件都显式 import，这里只负责按需注册模板里的 a-* 组件；
+    // antd v4 走 CSS-in-JS，不再单独引入组件样式
+    Components({
+      dirs: [],
+      dts: 'src/components.d.ts',
+      resolvers: [AntDesignVueResolver({ importStyle: false })],
+    }),
+  ],
   resolve: {
     alias: {
       '@': fileURLToPath(new URL('./src', import.meta.url)),
@@ -29,6 +40,11 @@ export default defineConfig({
         manualChunks(id) {
           if (/node_modules\/(echarts|echarts-wordcloud|vue-echarts|zrender)\//.test(id)) {
             return 'echarts'
+          }
+          // Vue 运行时单独成块：否则 vue-echarts 会把 Vue 拉进图表块，
+          // 入口再反向 import 图表块，首屏就把 631KB 的 echarts 预载了
+          if (/node_modules\/(@vue|vue|vue-router|pinia)\//.test(id)) {
+            return 'vue'
           }
         },
       },

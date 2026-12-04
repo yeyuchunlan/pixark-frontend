@@ -2,7 +2,7 @@
   <a-modal
     :open="open"
     title="编辑图片"
-    width="760px"
+    :width="isMobile ? '94vw' : '760px'"
     ok-text="应用编辑"
     cancel-text="取消"
     :confirm-loading="exporting"
@@ -32,7 +32,7 @@
     </div>
 
     <div class="cropper-tip">
-      拖动移动图片，滚轮缩放，拉选框四角调整裁剪范围；确认后重新上传，会替换当前图片并重新走一次审核
+      {{ isMobile ? '拖动移动图片，双指缩放' : '拖动移动图片，滚轮缩放' }}，拉选框四角调整裁剪范围；确认后重新上传，会替换当前图片并重新走一次审核
     </div>
   </a-modal>
 </template>
@@ -43,6 +43,9 @@ import { message } from 'ant-design-vue'
 import { RotateLeftOutlined, RotateRightOutlined } from '@ant-design/icons-vue'
 import Cropper from 'cropperjs'
 import 'cropperjs/dist/cropper.css'
+import { useMobile } from '@/composables/useMobile'
+
+const isMobile = useMobile()
 
 interface Props {
   open: boolean

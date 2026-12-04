@@ -39,7 +39,14 @@
       </div>
     </div>
 
-    <div class="caption">
+    <div v-if="showAuthor" class="author">
+      <a-avatar :size="16" :src="picture.user?.userAvatar">
+        {{ picture.user?.userName?.[0] ?? picture.user?.userAccount?.[0] }}
+      </a-avatar>
+      <span class="author-name">{{ picture.user?.userName ?? picture.user?.userAccount ?? '匿名' }}</span>
+    </div>
+
+    <div v-if="!hideCaption" class="caption">
       <div class="name" :title="picture.name">{{ picture.name || '未命名' }}</div>
     </div>
   </div>
@@ -59,12 +66,18 @@ interface Props {
   selected?: boolean
   /** 批量模式下隐藏操作按钮 */
   showActions?: boolean
+  /** 移动端信息流：只留图片，名称进详情页再看 */
+  hideCaption?: boolean
+  /** 移动端信息流：图片下展示上传者 */
+  showAuthor?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
   selectable: false,
   selected: false,
   showActions: false,
+  hideCaption: false,
+  showAuthor: false,
 })
 
 const emit = defineEmits<{ click: [picture: API.PictureVO]; toggleSelect: [id: number | string] }>()
@@ -235,5 +248,22 @@ const onToggle = () => {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* 与 .caption 同高（8 + 18），保证瀑布流占位一致 */
+.author {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0 0;
+  font-size: 11px;
+  line-height: 18px;
+  color: var(--color-text-tertiary);
+}
+
+.author-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

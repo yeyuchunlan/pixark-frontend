@@ -286,7 +286,8 @@ const editForm = reactive<API.UserUpdateRequest>({
   id: '',
 })
 
-const openEditModal = (record: API.UserVO) => {
+// 表格插槽给的是 Record<string, any>，这里放宽入参避免模板层强转
+const openEditModal = (record: API.UserVO | Record<string, any>) => {
   editForm.id = record.id
   editForm.userName = record.userName
   editForm.userAvatar = record.userAvatar

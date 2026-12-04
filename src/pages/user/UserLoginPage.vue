@@ -41,7 +41,18 @@
           </a-button>
         </a-form-item>
       </a-form>
+      <!-- 未登录用户也能找到反馈入口 -->
+      <p class="auth-help">
+        遇到问题？
+        <button type="button" class="auth-help-link" @click="feedbackOpen = true">意见反馈</button>
+        <span class="auth-sep">·</span>
+        <button type="button" class="auth-help-link" @click="themeStore.toggleTheme()">
+          {{ themeStore.isDark ? '切换亮色' : '切换暗色' }}
+        </button>
+      </p>
     </div>
+
+    <FeedbackModal v-model:open="feedbackOpen" />
   </div>
 </template>
 
@@ -50,13 +61,17 @@ import { reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
 import PixArkLogo from '@/components/PixArkLogo.vue'
+import FeedbackModal from '@/components/FeedbackModal.vue'
 import authBg from '@/assets/hero-mountain.jpg'
 import { userLogin } from '@/api/userController'
 import { useLoginUserStore } from '@/stores/useLoginUserStore'
+import { useThemeStore } from '@/stores/useThemeStore'
 
 const router = useRouter()
 const route = useRoute()
 const loginUserStore = useLoginUserStore()
+const themeStore = useThemeStore()
+const feedbackOpen = ref(false)
 
 // 表单数据（对应后端 UserLoginRequest）
 const formState = reactive<API.UserLoginRequest>({
@@ -170,6 +185,30 @@ const handleSubmit = async (values: API.UserLoginRequest) => {
   text-align: right;
   color: var(--color-text-tertiary);
   margin-bottom: 16px;
+}
+
+.auth-help {
+  margin: 4px 0 0;
+  text-align: center;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.auth-help-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.auth-sep {
+  margin: 0 6px;
+  color: var(--color-text-disabled);
 }
 
 /* 窄屏不挤分屏：收成原来的单卡居中，品牌图隐藏 */

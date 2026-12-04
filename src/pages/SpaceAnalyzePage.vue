@@ -125,8 +125,8 @@ const scopeOptions = computed(() => {
 })
 
 /** 切换范围只改 query，图表组件依赖 props 自动重载；name 参数跟着空间走 */
-const switchScope = (value: ScopeKey | string) => {
-  const scope = value as ScopeKey
+const switchScope = (value: string | number) => {
+  const scope = String(value) as ScopeKey
   const query: Record<string, string> = {}
   if (scope === 'all') {
     query.queryAll = '1'

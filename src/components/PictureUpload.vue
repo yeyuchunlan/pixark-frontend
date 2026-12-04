@@ -15,13 +15,13 @@
         <p class="ant-upload-drag-icon">
           <InboxOutlined />
         </p>
-        <p class="ant-upload-text">点击或拖拽图片到此处上传</p>
+        <p class="ant-upload-text">{{ isMobile ? '点击选择相册或拍照' : '点击或拖拽图片到此处上传' }}</p>
         <p class="ant-upload-hint">支持一次选择多张，单张不超过 {{ maxSizeMb }}MB</p>
       </template>
       <template v-else>
         <p class="compact-text">
           <PlusOutlined />
-          点击或拖拽继续添加
+          {{ isMobile ? '点击继续添加' : '点击或拖拽继续添加' }}
         </p>
       </template>
     </a-upload-dragger>
@@ -85,7 +85,10 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import { CloseOutlined, EditOutlined, InboxOutlined, PlusOutlined } from '@ant-design/icons-vue'
 import BasicEditModal from '@/components/BasicEditModal.vue'
+import { useMobile } from '@/composables/useMobile'
 import { getPictureUploadConfig, uploadPicture } from '@/api/pictureController'
+
+const isMobile = useMobile()
 
 // 后端未返回配置时用默认值，后端仍会兜底校验
 const DEFAULT_MAX_SIZE_BYTES = 15 * 1024 * 1024
@@ -277,6 +280,18 @@ onBeforeUnmount(() => {
   max-height: 320px;
   margin: 0 auto;
   display: block;
+}
+
+@media (max-width: 768px) {
+  .preview-image {
+    /* 单列布局下给下方表单留出空间 */
+    max-height: 45vh;
+  }
+
+  .queue-thumb {
+    width: 56px;
+    height: 56px;
+  }
 }
 
 .tips {

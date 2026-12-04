@@ -69,11 +69,12 @@
                 :options="tagOptions"
               />
             </a-form-item>
-            <a-form-item>
-              <a-space>
+            <a-form-item class="submit-item">
+              <div class="submit-row">
                 <a-button
                   type="primary"
                   html-type="submit"
+                  class="submit-primary"
                   :loading="submitLoading"
                   :disabled="!picture?.id"
                 >
@@ -87,7 +88,7 @@
                 >
                   AI 生成信息
                 </a-button>
-              </a-space>
+              </div>
             </a-form-item>
           </a-form>
         </a-col>
@@ -399,5 +400,30 @@ onUnmounted(stopAiPolling)
 
 .finish-btn {
   margin-top: 12px;
+}
+
+.submit-row {
+  display: flex;
+  gap: 8px;
+}
+
+@media (max-width: 768px) {
+  .add-picture-page :deep(.ant-card-body) {
+    padding: 16px;
+  }
+
+  /* 信息表单较长，提交入口吸底，滚到哪里都能点到 */
+  .submit-item {
+    position: sticky;
+    bottom: calc(8px + env(safe-area-inset-bottom));
+    z-index: 10;
+    margin-top: 4px;
+    padding: 10px 0;
+    background: var(--color-bg-container);
+  }
+
+  .submit-primary {
+    flex: 1;
+  }
 }
 </style>

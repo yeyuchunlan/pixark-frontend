@@ -38,6 +38,8 @@
               :selectable="selectable"
               :selected="isSelected(placed.item.id)"
               :show-actions="showActionsFor(placed.item)"
+              :hide-caption="hideCaption"
+              :show-author="showAuthor"
               @click="emit('click', placed.item)"
               @toggle-select="(id) => emit('toggleSelect', id)"
             >
@@ -116,6 +118,10 @@ interface Props {
   lazyRows?: boolean
   /** 空状态文案，按页面场景传入 */
   emptyText?: string
+  /** 移动端隐藏卡片标题（首页信息流用；空间/投稿这类靠名称辨认的列表不传） */
+  hideCaptionOnMobile?: boolean
+  /** 移动端在图片下展示上传者头像与名字 */
+  showAuthorOnMobile?: boolean
 }
 
 const props = withDefaults(defineProps<Props>(), {
@@ -128,6 +134,8 @@ const props = withDefaults(defineProps<Props>(), {
   infinite: false,
   lazyRows: true,
   emptyText: '暂无图片',
+  hideCaptionOnMobile: false,
+  showAuthorOnMobile: false,
 })
 
 const emit = defineEmits<{
@@ -172,6 +180,17 @@ const sentinelRef = ref<HTMLDivElement>()
 const estimateWidth = () => Math.max(320, Math.min(1280, window.innerWidth - 48))
 
 const containerWidth = ref(0)
+
+// 手机信息流的标题/作者行切换；判据用容器宽度，与瀑布流列数保持一致
+const hideCaption = computed(
+  () => props.hideCaptionOnMobile && containerWidth.value > 0 && containerWidth.value < 768,
+)
+const showAuthor = computed(
+  () => props.showAuthorOnMobile && containerWidth.value > 0 && containerWidth.value < 768,
+)
+// 有作者行时与标题行同高；两者都没有才归零
+const captionHeight = computed(() => (hideCaption.value && !showAuthor.value ? 0 : CAPTION_HEIGHT))
+
 let resizeObserver: ResizeObserver | undefined
 let cellObserver: IntersectionObserver | undefined
 let sentinelObserver: IntersectionObserver | undefined
@@ -215,7 +234,7 @@ const columns = computed<PlacedPicture[][]>(() => {
       }
     }
     cols[target].push({ item, height })
-    heights[target] += height + CAPTION_HEIGHT + gap.value
+    heights[target] += height + captionHeight.value + gap.value
   }
   return cols
 })
@@ -230,7 +249,7 @@ const skeletonColumns = computed<number[][]>(() => {
   }
   const heights = new Array<number>(columnCount.value).fill(0)
   for (const scale of SKELETON_SCALES) {
-    const height = Math.round(w / scale) + CAPTION_HEIGHT
+    const height = Math.round(w / scale) + captionHeight.value
     let target = 0
     for (let i = 1; i < heights.length; i++) {
       if (heights[i] < heights[target]) {
@@ -250,7 +269,7 @@ const isSelected = (id?: number | string) => (id === undefined ? false : props.s
  * 只在真的开门控时才设这个高度：万一 CAPTION_HEIGHT 算得不准，没门控的格子还能靠内容自己撑开。
  */
 const cellStyle = (placed: PlacedPicture) =>
-  props.lazyRows ? { height: placed.height + CAPTION_HEIGHT + 'px' } : {}
+  props.lazyRows ? { height: placed.height + captionHeight.value + 'px' } : {}
 
 // ---- 按卡片门控（一个 observer 管所有单元格）----
 const visibleCells = reactive(new Set<number | string>())

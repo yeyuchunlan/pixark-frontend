@@ -1,11 +1,22 @@
 <template>
   <div class="global-header">
     <div class="header-inner">
-      <!-- 品牌区：全端用 compact 组合标志（tagline 在导航高度下只有几像素，糊成灰团）；
-           页脚保留含 tagline 的完整版 -->
-      <div class="brand" @click="router.push('/')">
+      <!-- 品牌区：桌面用组合标志；手机端让位给导航/搜索，登录注册页仍显示图标 -->
+      <div class="brand" :class="{ 'brand-auth-only': isAuthRoute }" @click="router.push('/')">
+        <img class="brand-icon" src="/brand/logo-icon-light.svg" alt="PixArk" />
         <img class="wordmark-img wordmark-compact" src="/brand/logo-wordmark-light-compact.svg" alt="PixArk.cloud" />
       </div>
+
+      <!-- 手机端：汉堡打开左侧导航抽屉 -->
+      <button
+        v-if="!isAuthRoute"
+        type="button"
+        class="header-icon-btn header-hamburger"
+        aria-label="打开导航"
+        @click="drawerOpen = true"
+      >
+        <MenuOutlined />
+      </button>
 
       <!-- 桌面端导航：常规项平铺，管理项收纳为下拉（管理员可见） -->
       <nav class="nav-desktop" aria-label="主导航">
@@ -35,9 +46,47 @@
         <a class="nav-link" @click="openFeedback">反馈</a>
       </nav>
 
+      <!-- 手机端内联搜索：直接输入，回车后在首页出结果，不跳全屏页 -->
+      <div v-if="showHeaderSearch" class="header-search">
+        <button type="button" class="header-search-submit" aria-label="搜索" @click="submitHeaderSearch">
+          <SearchOutlined />
+        </button>
+        <input
+          id="header-search-input"
+          ref="headerSearchInputRef"
+          v-model="headerSearchText"
+          class="header-search-input"
+          type="text"
+          placeholder="搜索图片、标签…"
+          enterkeyhint="search"
+          @keyup.enter="submitHeaderSearch"
+        />
+        <button
+          v-if="headerSearchText"
+          type="button"
+          class="header-search-clear"
+          aria-label="清空搜索"
+          @click="clearHeaderSearch"
+        >
+          <CloseCircleFilled />
+        </button>
+      </div>
+
+      <!-- 手机端上传常驻入口，不把发布藏进抽屉 -->
+      <button
+        v-if="!isAuthRoute"
+        type="button"
+        class="header-icon-btn header-plus"
+        aria-label="上传图片"
+        @click="router.push('/add_picture')"
+      >
+        <PlusOutlined />
+      </button>
+
       <div class="right">
-        <a-tooltip :title="themeStore.isDark ? '切换到亮色' : '切换到暗色'">
-          <a-button type="text" class="icon-btn" aria-label="切换明暗主题" @click="themeStore.toggleTheme()">
+        <!-- 触屏上 hover tooltip 会被点出来并长时间停留，手机端直接禁用 -->
+        <a-tooltip :trigger="isMobile ? [] : 'hover'" :title="isMobile ? '' : themeStore.isDark ? '切换到亮色' : '切换到暗色'">
+          <a-button type="text" class="icon-btn theme-btn" aria-label="切换明暗主题" @click="themeStore.toggleTheme()">
             <template #icon>
               <!-- 图标画的是“切换后的目标主题”：暗色下滑日、亮色下月亮。
                    AntDV 图标包没有太阳/月亮，用内联 SVG 避免灯泡轮廓被误认成放大镜 -->
@@ -91,56 +140,94 @@
             </a-menu>
           </template>
         </a-dropdown>
-        <!-- 未登录：白底深色字按钮，在深色导航上保持可辨认 -->
-        <a-button v-else class="login-btn" @click="router.push('/user/login')">登录</a-button>
-
-        <!-- 移动端：汉堡菜单 -->
-        <a-button type="text" class="icon-btn mobile-only" aria-label="打开菜单" @click="drawerOpen = true">
-          <template #icon><MenuOutlined /></template>
-        </a-button>
+        <!-- 未登录：白底深色字按钮；登录/注册页本身就有登录表单，不再重复放按钮 -->
+        <a-button v-else-if="!isAuthRoute" class="login-btn" @click="router.push('/user/login')">登录</a-button>
       </div>
     </div>
 
-    <!-- 移动端抽屉菜单：与桌面导航同一套权限过滤后的菜单项 -->
-    <a-drawer v-model:open="drawerOpen" placement="right" :width="264" title="菜单">
-      <div class="drawer-nav">
-        <a
-          v-for="item in menuItems"
+    <!-- 手机端左侧导航：品牌、主入口、设置集中在一层 -->
+    <a-drawer
+      v-model:open="drawerOpen"
+      placement="left"
+      :width="280"
+      :body-style="{ padding: '8px 16px calc(16px + env(safe-area-inset-bottom))' }"
+    >
+      <template #title>
+        <div class="drawer-brand">
+          <img class="wm-dark" src="/brand/logo-wordmark-dark.svg" alt="PixArk.cloud" />
+          <img class="wm-light" src="/brand/logo-wordmark-light.svg" alt="" aria-hidden="true" />
+        </div>
+      </template>
+
+      <nav class="drawer-nav" aria-label="主导航">
+        <button
+          v-for="item in drawerNavItems"
           :key="item.key"
+          type="button"
           class="drawer-link"
           :class="{ active: selectedKeys.includes(item.key) }"
-          @click="doMenuClick(item.key)"
+          @click="goFromDrawer(item.key)"
         >
-          <component :is="item.icon" v-if="item.icon" />
+          <component :is="item.icon" class="drawer-icon" />
           {{ item.label }}
-        </a>
-        <a class="drawer-link" @click="openFeedback">
-          <MessageOutlined />
+        </button>
+      </nav>
+
+      <!-- 管理员专属入口：普通用户看不到，不影响主流程 -->
+      <template v-if="loginUser.userRole === 'admin'">
+        <div class="drawer-section-title">管理</div>
+        <nav class="drawer-nav" aria-label="管理功能">
+          <button
+            v-for="item in drawerAdminItems"
+            :key="item.key"
+            type="button"
+            class="drawer-link"
+            :class="{ active: selectedKeys.includes(item.key) }"
+            @click="goFromDrawer(item.key)"
+          >
+            <component :is="item.icon" class="drawer-icon" />
+            {{ item.label }}
+          </button>
+        </nav>
+      </template>
+
+      <div class="drawer-divider"></div>
+
+      <div class="drawer-settings">
+        <button type="button" class="drawer-row" @click="openFeedbackFromDrawer">
+          <MessageOutlined class="drawer-icon" />
           意见反馈
-        </a>
+        </button>
+        <div class="drawer-row drawer-row-static">
+          <span class="drawer-row-label">
+            <SkinOutlined class="drawer-icon" />
+            明暗主题
+          </span>
+          <a-switch :checked="themeStore.isDark" @change="() => themeStore.toggleTheme()" />
+        </div>
       </div>
     </a-drawer>
 
-    <a-modal v-model:open="feedbackOpen" title="意见反馈" :footer="null" width="420px" destroy-on-close>
-      <p class="feedback-tip">使用中遇到问题、或有功能建议，欢迎邮件联系我。</p>
-      <div class="feedback-email">{{ feedbackEmail }}</div>
-    </a-modal>
+    <FeedbackModal v-model:open="feedbackOpen" />
   </div>
 </template>
 
 <script setup lang="ts">
-import { computed, h, ref } from 'vue'
+import { computed, h, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { message } from 'ant-design-vue'
-import { HomeOutlined, UserOutlined, LogoutOutlined, PlusOutlined, PictureOutlined, CloudUploadOutlined, FolderOutlined, DatabaseOutlined, AuditOutlined, MenuOutlined, DownOutlined, MessageOutlined } from '@ant-design/icons-vue'
+import { HomeOutlined, UserOutlined, LogoutOutlined, PlusOutlined, PictureOutlined, CloudUploadOutlined, FolderOutlined, DatabaseOutlined, AuditOutlined, DownOutlined, SearchOutlined, MenuOutlined, MessageOutlined, SkinOutlined, CloseCircleFilled } from '@ant-design/icons-vue'
+import FeedbackModal from '@/components/FeedbackModal.vue'
 import { useLoginUserStore } from '@/stores/useLoginUserStore'
 import { useThemeStore } from '@/stores/useThemeStore'
+import { useMobile } from '@/composables/useMobile'
 import { userLogout } from '@/api/userController'
 
 const router = useRouter()
 const route = useRoute()
 const loginUserStore = useLoginUserStore()
 const themeStore = useThemeStore()
+const isMobile = useMobile()
 const loginUser = computed(() => loginUserStore.loginUser)
 
 // 菜单项（管理类菜单仅管理员可见，与后端接口权限一致；「我的投稿」「我的空间」两类用户都可见）
@@ -172,6 +259,63 @@ const menuItems = computed(() =>
 const mainItems = computed(() => menuItems.value.filter((item) => !item.needAdmin))
 const adminItems = computed(() => menuItems.value.filter((item) => item.needAdmin))
 const isAdminRoute = computed(() => route.path.startsWith('/admin'))
+const isAuthRoute = computed(() => ['/user/login', '/user/register'].includes(route.path))
+
+// 登录/注册页不展示导航、搜索和上传；其余页面手机端统一从头部进入
+const showHeaderSearch = computed(() => !isAuthRoute.value)
+
+// 搜索框与 URL 里的 searchText 双向同步；在任意页面提交都回首页出结果
+const headerSearchText = ref('')
+const headerSearchInputRef = ref<HTMLInputElement>()
+
+watch(
+  () => route.query.searchText,
+  (value) => {
+    headerSearchText.value = typeof value === 'string' ? value : ''
+  },
+  { immediate: true },
+)
+
+const submitHeaderSearch = () => {
+  const text = headerSearchText.value.trim()
+  headerSearchInputRef.value?.blur()
+  router.push({ path: '/', query: text ? { searchText: text } : {} })
+}
+
+const clearHeaderSearch = () => {
+  headerSearchText.value = ''
+  headerSearchInputRef.value?.blur()
+  router.push({ path: '/', query: {} })
+}
+
+/* ---- 意见反馈：桌面导航、手机抽屉、登录页共用同一弹窗 ---- */
+const feedbackOpen = ref(false)
+
+// ===== 手机端左侧抽屉 =====
+const drawerOpen = ref(false)
+
+const drawerNavItems = [
+  { key: '/', label: '首页', icon: HomeOutlined },
+  { key: '/my_pictures', label: '我的投稿', icon: AuditOutlined },
+  { key: '/my_spaces', label: '我的空间', icon: FolderOutlined },
+]
+
+const drawerAdminItems = [
+  { key: '/admin/userManage', label: '用户管理', icon: UserOutlined },
+  { key: '/admin/pictureManage', label: '图片管理', icon: PictureOutlined },
+  { key: '/admin/spaceManage', label: '空间管理', icon: DatabaseOutlined },
+  { key: '/admin/addPictureBatch', label: '批量创建图片', icon: CloudUploadOutlined },
+]
+
+const goFromDrawer = (key: string) => {
+  drawerOpen.value = false
+  router.push(key)
+}
+
+const openFeedbackFromDrawer = () => {
+  drawerOpen.value = false
+  feedbackOpen.value = true
+}
 
 // 当前选中菜单（与路由同步）
 // 空间详情页是「我的空间」点进去的落地页（MySpacesPage 会 replace 到 /space/:id），
@@ -179,21 +323,11 @@ const isAdminRoute = computed(() => route.path.startsWith('/admin'))
 const menuKeyOf = (path: string) => (path.startsWith('/space/') ? '/my_spaces' : path)
 const selectedKeys = computed(() => [menuKeyOf(route.path)])
 
-const drawerOpen = ref(false)
-
-/* ---- 意见反馈 ---- */
-const feedbackOpen = ref(false)
-const feedbackEmail = ref('')
-
-// 邮箱在点击时才拼接，页面初始 HTML 里没有完整地址，静态爬虫抓不到
 const openFeedback = () => {
-  drawerOpen.value = false
-  feedbackEmail.value = ['pixarkcloud', '163.com'].join('@')
   feedbackOpen.value = true
 }
 
 const doMenuClick = (key: string) => {
-  drawerOpen.value = false
   router.push(key)
 }
 
@@ -232,6 +366,11 @@ const doLogout = async () => {
   align-items: center;
   flex: none;
   cursor: pointer;
+}
+
+/* 手机端头部图标按钮：汉堡与上传，桌面隐藏 */
+.header-icon-btn {
+  display: none;
 }
 
 .wordmark-img {
@@ -359,21 +498,52 @@ const doLogout = async () => {
   color: #17191d !important;
 }
 
-/* ---- 移动端抽屉菜单 ---- */
+/* ---- 手机端左侧导航抽屉 ---- */
+.drawer-brand {
+  display: flex;
+  align-items: center;
+  height: 24px;
+}
+
+.drawer-brand img {
+  display: block;
+  height: 24px;
+  width: auto;
+}
+
+/* 选择器要压过上面的 .drawer-brand img，否则两张字标会同时显示 */
+.drawer-brand .wm-light {
+  display: none;
+}
+
+.dark-theme .drawer-brand .wm-light {
+  display: block;
+}
+
+.dark-theme .drawer-brand .wm-dark {
+  display: none;
+}
+
 .drawer-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 4px;
 }
 
 .drawer-link {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 12px;
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border: none;
   border-radius: var(--radius-sm);
-  font-size: 15px;
+  background: none;
   color: var(--color-text);
+  font-family: inherit;
+  font-size: 15px;
+  text-align: left;
   cursor: pointer;
 }
 
@@ -382,60 +552,190 @@ const doLogout = async () => {
 }
 
 .drawer-link.active {
-  font-weight: 600;
   background: var(--color-primary-bg);
+  font-weight: 600;
 }
 
-/* ---- 反馈弹窗 ---- */
-.feedback-tip {
-  margin: 0 0 12px;
-  font-size: 14px;
+.drawer-icon {
+  font-size: 16px;
   color: var(--color-text-secondary);
 }
 
-.feedback-email {
-  padding: 12px 14px;
-  border: 1px solid var(--color-border-secondary);
-  border-radius: var(--radius-sm);
-  background: var(--color-bg-layout);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 14px;
+.drawer-link.active .drawer-icon {
   color: var(--color-text);
-  text-align: center;
-  word-break: break-all;
-  /* 点一下整段选中，省得手动拖 */
-  user-select: all;
 }
 
-.mobile-only {
+.drawer-section-title {
+  margin: 18px 12px 6px;
+  font-size: 12px;
+  color: var(--color-text-tertiary);
+}
+
+.drawer-divider {
+  height: 1px;
+  margin: 12px 0;
+  background: var(--color-border-secondary);
+}
+
+.drawer-settings {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.drawer-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--color-text);
+  font-family: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.drawer-row:hover {
+  background: var(--color-bg-layout);
+}
+
+.drawer-row-static {
+  justify-content: space-between;
+  cursor: default;
+}
+
+.drawer-row-static:hover {
+  background: none;
+}
+
+.drawer-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-icon,
+.header-search {
   display: none;
 }
 
 @media (max-width: 768px) {
   .header-inner {
-    gap: 12px;
-    padding: 0 16px;
+    gap: 8px;
+    padding: 0 12px;
+  }
+
+  /* 常规页让位给导航与搜索；登录/注册页仍用品牌图标收尾 */
+  .brand {
+    display: none;
+  }
+
+  .brand.brand-auth-only {
+    display: flex;
   }
 
   .wordmark-compact {
-    /* 移动端再收一档，右侧仍留得下灯泡/头像/汉堡 */
+    display: none;
+  }
+
+  .brand-icon {
+    display: block;
+    height: 28px;
+    width: auto;
+  }
+
+  .header-icon-btn {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
     height: 32px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--color-text-on-dark-secondary);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .header-plus {
+    font-size: 20px;
+  }
+
+  /* 手机端内联搜索：真输入框，回车即搜 */
+  .header-search {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+    align-items: center;
+    gap: 4px;
+    height: 36px;
+    padding: 0 6px 0 4px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+  }
+
+  .header-search-submit,
+  .header-search-clear {
+    flex: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--color-text-on-dark-secondary);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+  }
+
+  .header-search-clear {
+    font-size: 14px;
+  }
+
+  .header-search-input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--color-text-on-dark);
+    font-family: inherit;
+    /* 16px 防止 iOS 聚焦时放大整页 */
+    font-size: 16px;
+  }
+
+  .header-search-input::placeholder {
+    color: var(--color-text-on-dark-secondary);
+  }
+
+  /* 主题切换在手机端移入"我的"/登录页，头部让位给搜索 */
+  .icon-btn.theme-btn {
+    display: none !important;
   }
 
   .nav-desktop,
   .user-name {
     display: none;
   }
-
-  .mobile-only {
-    display: inline-flex;
-  }
 }
 
-/* 360px 以下窄屏（iPhone SE 一代等）：Logo 再收一档，避免与右侧按钮互相挤压 */
+/* 360px 以下窄屏（iPhone SE 一代等）：图标再收一档 */
 @media (max-width: 360px) {
-  .wordmark-compact {
-    height: 28px;
+  .brand-icon {
+    height: 26px;
   }
 }
 </style>
