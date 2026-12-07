@@ -381,7 +381,7 @@ const doLogout = async () => {
   display: block;
 }
 
-/* compact viewBox 353.61×92 ≈ 3.84:1，36px 高 ≈ 138px 宽，
+/* compact viewBox 337.11×74 ≈ 4.56:1，36px 高 ≈ 164px 宽，
    主字标比含 tagline 的旧版大一档；导航栏恒为深色（#111318），白色字标单版本即可 */
 .wordmark-compact {
   display: block;
