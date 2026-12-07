@@ -39,6 +39,13 @@ a:not(.nav-link):not(.drawer-link) {
   display: none;
 }
 
+/* 主题切换的圆形扩散：新旧快照都不走默认的交叉淡入，交给 themeTransition.ts 里的 clip-path 动画 */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 @media (max-width: 768px) {
   /* iOS 对小于 16px 的输入控件会在聚焦时自动放大整页 */
   .ant-input,

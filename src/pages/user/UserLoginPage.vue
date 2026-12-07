@@ -46,7 +46,7 @@
         遇到问题？
         <button type="button" class="auth-help-link" @click="feedbackOpen = true">意见反馈</button>
         <span class="auth-sep">·</span>
-        <button type="button" class="auth-help-link" @click="themeStore.toggleTheme()">
+        <button type="button" class="auth-help-link" @click="onToggleTheme">
           {{ themeStore.isDark ? '切换亮色' : '切换暗色' }}
         </button>
       </p>
@@ -66,12 +66,16 @@ import authBg from '@/assets/hero-mountain.jpg'
 import { userLogin } from '@/api/userController'
 import { useLoginUserStore } from '@/stores/useLoginUserStore'
 import { useThemeStore } from '@/stores/useThemeStore'
+import { toggleThemeWithReveal } from '@/utils/themeTransition'
 
 const router = useRouter()
 const route = useRoute()
 const loginUserStore = useLoginUserStore()
 const themeStore = useThemeStore()
 const feedbackOpen = ref(false)
+
+// 主题切换从点击位置圆形扩散开；currentTarget 必须同步取，异步后会被置空
+const onToggleTheme = (event: MouseEvent) => toggleThemeWithReveal(event.currentTarget)
 
 // 表单数据（对应后端 UserLoginRequest）
 const formState = reactive<API.UserLoginRequest>({
