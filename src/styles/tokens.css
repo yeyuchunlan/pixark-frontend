@@ -13,6 +13,7 @@
   /* 主色：近黑。选中底色/描边用透明度派生，避免再维护一套灰阶字面量 */
   --color-primary: #17191D;
   --color-primary-bg: rgba(23, 25, 29, 0.06);
+  --color-primary-bg-strong: rgba(23, 25, 29, 0.1);
   --color-primary-border: rgba(23, 25, 29, 0.32);
   --color-primary-ring: rgba(23, 25, 29, 0.12);
 

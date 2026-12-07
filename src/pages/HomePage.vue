@@ -731,25 +731,36 @@ onBeforeUnmount(() => {
   gap: 8px;
 }
 
-/* 多选轴：小一档，且未选中时不填底，让它明显轻于分类行 */
+/* 多选轴：不要胶囊轮廓 —— 分类是「有框实体」，标签是「无框文字」，
+   两行不再共用同一种外形，主次一眼可辨；可点与多选语义由 hover/选中的浅底承担 */
 .chip.small {
   height: 26px;
   padding: 0 10px;
+  border-color: transparent;
   background: transparent;
   font-size: 12px;
 }
 
-/* 选中只加一档浅底，不做实心反色 —— 同时选中好几个时满排黑药丸会盖过图片墙 */
-.chip.small.active {
+.chip.small:hover {
+  border-color: transparent;
   background: var(--color-border-secondary);
+  color: var(--color-text);
+}
+
+/* 选中只加一档浅底，不做实心反色 —— 同时选中好几个时满排黑药丸会盖过图片墙。
+   去掉描边后少了条轮廓线索，选中底色相应加深一档（仍比分类的实心反色轻） */
+.chip.small.active {
+  background: var(--color-primary-bg-strong);
   border-color: transparent;
   color: var(--color-text);
 }
 
-/* 已选标签数 + 一键清空。它同时也是「这一行可以多选」的提示 */
+/* 已选标签数 + 一键清空。它同时也是「这一行可以多选」的提示。
+   标签改成无框文字后，它也成了无框灰字，行尾容易被当成又一个标签，故加一条竖线隔开 */
 .clear-tags {
+  position: relative;
   flex: none;
-  margin-left: 2px;
+  margin-left: 14px;
   padding: 4px 6px;
   border: none;
   border-radius: 6px;
@@ -758,6 +769,18 @@ onBeforeUnmount(() => {
   font-size: 12px;
   font-family: inherit;
   cursor: pointer;
+}
+
+/* 用伪元素而不是 border-left：按钮带 6px 圆角，左描边会在两端弯成括号状 */
+.clear-tags::before {
+  content: '';
+  position: absolute;
+  left: -9px;
+  top: 50%;
+  width: 1px;
+  height: 14px;
+  margin-top: -7px;
+  background: var(--color-border);
 }
 
 .clear-tags:hover {

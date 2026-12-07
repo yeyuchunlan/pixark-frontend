@@ -11,6 +11,7 @@
   /* 主色：浅灰，黑底白按钮的反转风格 */
   --color-primary: #E8E9EB;
   --color-primary-bg: rgba(255, 255, 255, 0.1);
+  --color-primary-bg-strong: rgba(255, 255, 255, 0.16);
   --color-primary-border: rgba(255, 255, 255, 0.35);
   --color-primary-ring: rgba(255, 255, 255, 0.15);
 
