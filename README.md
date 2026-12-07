@@ -41,10 +41,15 @@ src/
 ├── assets/         # 静态资源
 ├── components/     # 通用组件与业务组件
 ├── composables/    # 组合式函数
+├── constants/      # 常量（主题种子、图片分类等）
+├── layouts/        # 布局组件
 ├── pages/          # 页面（首页、详情、空间、管理后台等）
+├── plugins/        # 第三方库按需注册（echarts）
 ├── router/         # 路由配置
 ├── stores/         # Pinia 状态
+├── styles/         # 设计令牌与全局样式
 ├── utils/          # 工具函数
+├── access.ts       # 路由权限守卫
 ├── request.ts      # Axios 实例
 └── main.ts         # 入口
 ```

@@ -3,8 +3,8 @@
     <div class="header-inner">
       <!-- 品牌区：桌面用组合标志；手机端让位给导航/搜索，登录注册页仍显示图标 -->
       <div class="brand" :class="{ 'brand-auth-only': isAuthRoute }" @click="router.push('/')">
-        <img class="brand-icon" src="/brand/logo-icon-light.svg" alt="PixArk" />
-        <img class="wordmark-img wordmark-compact" src="/brand/logo-wordmark-light-compact.svg" alt="PixArk.cloud" />
+        <img class="brand-icon" :src="`${brandBase}logo-icon-light.svg`" alt="PixArk" />
+        <img class="wordmark-img wordmark-compact" :src="`${brandBase}logo-wordmark-header-light.svg`" alt="PixArk.cloud" />
       </div>
 
       <!-- 手机端：汉堡打开左侧导航抽屉 -->
@@ -154,8 +154,8 @@
     >
       <template #title>
         <div class="drawer-brand">
-          <img class="wm-dark" src="/brand/logo-wordmark-dark.svg" alt="PixArk.cloud" />
-          <img class="wm-light" src="/brand/logo-wordmark-light.svg" alt="" aria-hidden="true" />
+          <img class="wm-dark" :src="`${brandBase}logo-wordmark-dark.svg`" alt="PixArk.cloud" />
+          <img class="wm-light" :src="`${brandBase}logo-wordmark-light.svg`" alt="" aria-hidden="true" />
         </div>
       </template>
 
@@ -229,6 +229,9 @@ const loginUserStore = useLoginUserStore()
 const themeStore = useThemeStore()
 const isMobile = useMobile()
 const loginUser = computed(() => loginUserStore.loginUser)
+
+// public 下的品牌素材走 BASE_URL，部署到子路径时不会断
+const brandBase = `${import.meta.env.BASE_URL}brand/`
 
 // 菜单项（管理类菜单仅管理员可见，与后端接口权限一致；「我的投稿」「我的空间」两类用户都可见）
 const originItems = [

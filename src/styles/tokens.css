@@ -1,7 +1,7 @@
 /**
  * 设计令牌（颜色 / 圆角 / 布局）。暗色值见 dark.css。
  *
- * 品牌规范（design-references/pixark-brand.png）的黑白灰极简体系：
+ * 品牌黑白灰极简体系：
  * 主色近黑 #17191D，页面底浅灰，卡片纯白，无蓝紫彩色。
  *
  * --color-primary 必须与 src/constants/theme.ts 的 THEME_SEED.colorPrimary 一致，

@@ -68,7 +68,7 @@ const emit = defineEmits(['update:open'])
 
 const modalWidth = 'min(600px, 92vw)'
 const brandImage = `${import.meta.env.BASE_URL}brand/og-card.jpg`
-const logoImage = `${import.meta.env.BASE_URL}brand/logo-wordmark-compact-dark.svg`
+const logoImage = `${import.meta.env.BASE_URL}brand/logo-wordmark-share-dark.svg`
 
 // 卡片纸面调色板：暖白底 + 石墨字 + 浅灰分隔，黑白品牌但不用死白
 const PAPER = '#FAF9F7'
@@ -77,8 +77,9 @@ const MUTED = '#737780'
 const HAIR = '#E6E4E0'
 // 2× 渲染保证导出高清；所有坐标仍按逻辑像素写
 const SCALE = 2
-const LOGO_RATIO = 353.61 / 68
-const LOGO_H = 40
+// 字标 viewBox 高 92：LOGO_H 按 92/68 放大，保持图标在卡片上的视觉尺寸与旧版一致
+const LOGO_RATIO = 353.61 / 92
+const LOGO_H = 54
 const LOGO_W = LOGO_H * LOGO_RATIO
 
 const generating = ref(false)

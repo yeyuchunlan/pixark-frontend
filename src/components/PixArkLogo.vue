@@ -2,13 +2,16 @@
   <!-- 品牌像素 P 图标：正式素材见 public/brand/。
        深/浅两版都渲染，靠 .dark-theme 全局类切换，深底浅底都保证可读 -->
   <span class="pixark-logo" :style="{ height: size + 'px' }">
-    <img class="logo-img on-light" src="/brand/logo-icon-dark.svg" alt="PixArk" />
-    <img class="logo-img on-dark" src="/brand/logo-icon-light.svg" alt="" aria-hidden="true" />
+    <img class="logo-img on-light" :src="`${brandBase}logo-icon-dark.svg`" alt="PixArk" />
+    <img class="logo-img on-dark" :src="`${brandBase}logo-icon-light.svg`" alt="" aria-hidden="true" />
   </span>
 </template>
 
 <script setup lang="ts">
 withDefaults(defineProps<{ size?: number }>(), { size: 21 })
+
+// public 下的品牌素材走 BASE_URL，部署到子路径时不会断
+const brandBase = `${import.meta.env.BASE_URL}brand/`
 </script>
 
 <style scoped>

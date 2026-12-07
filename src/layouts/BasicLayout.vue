@@ -11,8 +11,8 @@
       <div class="footer-inner">
         <div class="footer-main">
           <div class="footer-brand" @click="router.push('/')">
-            <img class="footer-wordmark on-light" src="/brand/logo-wordmark-dark.svg" alt="PixArk.cloud" />
-            <img class="footer-wordmark on-dark" src="/brand/logo-wordmark-light.svg" alt="" aria-hidden="true" />
+            <img class="footer-wordmark on-light" :src="`${brandBase}logo-wordmark-dark.svg`" alt="PixArk.cloud" />
+            <img class="footer-wordmark on-dark" :src="`${brandBase}logo-wordmark-light.svg`" alt="" aria-hidden="true" />
           </div>
           <p class="footer-tagline">Your Visual Universe · 用像素，承载无限的想象。</p>
         </div>
@@ -47,6 +47,9 @@ import GlobalHeader from '@/components/GlobalHeader.vue'
 
 const route = useRoute()
 const router = useRouter()
+
+// public 下的品牌素材走 BASE_URL，部署到子路径时不会断
+const brandBase = `${import.meta.env.BASE_URL}brand/`
 
 // Ctrl/Cmd+K 全局直达搜索：复用首页 ?focus=search 的聚焦机制（回顶+聚焦+清 query）
 const onSearchShortcut = (e: KeyboardEvent) => {
