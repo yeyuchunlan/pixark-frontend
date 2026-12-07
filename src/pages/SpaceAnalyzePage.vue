@@ -68,6 +68,7 @@ import SpaceSizeAnalyze from '@/components/analyze/SpaceSizeAnalyze.vue'
 import SpaceUserAnalyze from '@/components/analyze/SpaceUserAnalyze.vue'
 import SpaceRankAnalyze from '@/components/analyze/SpaceRankAnalyze.vue'
 import { useLoginUserStore } from '@/stores/useLoginUserStore'
+import { hasInAppHistory } from '@/utils/navSession'
 
 const route = useRoute()
 const router = useRouter()
@@ -141,7 +142,7 @@ const switchScope = (value: string | number) => {
   router.replace({ path: '/space_analyze', query })
 }
 
-const canGoBack = computed(() => !!window.history.state?.back)
+const canGoBack = computed(() => !!window.history.state?.back && hasInAppHistory())
 
 const goBack = () => {
   router.back()

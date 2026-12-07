@@ -1,4 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import { readHomeFeed } from '@/utils/homeFeedCache'
+import { markRouteRendered } from '@/utils/navSession'
 import HomePage from '@/pages/HomePage.vue'
 import NoAuthPage from '@/pages/NoAuthPage.vue'
 
@@ -18,8 +20,23 @@ const SpaceDetailPage = () => import('@/pages/SpaceDetailPage.vue')
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
-  // 不配的话 push 跳转不重置滚动：从首页深处点图，详情页会停在半截甚至页底
-  scrollBehavior(_to, _from, savedPosition) {
+  // 不配的话 push 跳转不重置滚动：从首页深处点图，详情页会停在半截甚至页底。
+  // 但 history.state 里的 scroll 会跨刷新保留，而全站只有首页有内存快照（homeFeedCache）能接住旧偏移：
+  // 其余页面返回/刷新后都是重新拉第一页，旧偏移打不到会被浏览器钳到页底，
+  // 触底哨兵随即触发无限滚动一路加载。没有对得上的快照就回顶部。
+  scrollBehavior(to, from, savedPosition) {
+    // 首页内部的搜索/筛选/?focus：页面自己已经平滑回顶，这里再回一次会把动画打断。
+    // 判据是"没有 savedPosition"——后退/前进到另一个首页 URL 时才有值，那种情况要照旧恢复。
+    // 这类导航的回顶完全靠页面自己调 scrollToTop()（doSearch / focusSearchInput），
+    // 以后新增首页内部的跳转时别忘了调，否则会停在半截，而且没有任何报错。
+    if (to.name === 'home' && from.name === 'home' && !savedPosition) {
+      return false
+    }
+    const feed = readHomeFeed()
+    const keyword = typeof to.query.searchText === 'string' ? to.query.searchText.trim() : ''
+    if (to.name !== 'home' || !feed || (feed.searchText ?? '') !== keyword) {
+      return { top: 0 }
+    }
     return savedPosition ?? { top: 0 }
   },
   routes: [
@@ -188,6 +205,7 @@ const router = createRouter({
 // 每页标题/描述：标签页、历史记录与搜索引擎都能拿到具体页面名。
 // 详情/空间页加载数据后会再用图片名/空间名覆盖 title。
 router.afterEach((to) => {
+  markRouteRendered()
   const title = to.meta.title as string | undefined
   document.title = title ? `${title} · PixArk.cloud` : 'PixArk.cloud'
   const desc =

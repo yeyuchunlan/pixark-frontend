@@ -6,7 +6,10 @@
 export interface HomeFeedSnapshot {
   searchText?: string
   category: string
-  tags: boolean[]
+  /** 当时的标签列表：setup 时同步用它渲染标签行，并把已选标签名映射成索引 */
+  tagList: string[]
+  /** 已选标签名：按名字回填，后端标签顺序或数量变了也不会勾错位 */
+  tags: string[]
   page: number
   dataList: API.PictureVO[]
   total: number

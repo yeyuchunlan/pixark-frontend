@@ -310,6 +310,8 @@ watch(
  */
 const sentinelVisible = ref(false)
 const maybeLoadMore = () => {
+  // 判定前按当前布局重新量一次：数据刚到时 sentinelVisible 还是追加前的旧值
+  checkSentinelGeometry()
   if (props.infinite && sentinelVisible.value && props.hasMore && !props.loading && !props.loadingMore) {
     emit('loadMore')
   }
@@ -317,6 +319,8 @@ const maybeLoadMore = () => {
 watch(
   [sentinelVisible, () => props.hasMore, () => props.loading, () => props.loadingMore, () => props.pictures.length],
   maybeLoadMore,
+  // pre-flush 时 DOM 还没更新，checkSentinelGeometry 量到的还是追加前的布局
+  { flush: 'post' },
 )
 
 /** 实测容器宽度并校正（ResizeObserver 首次回调、标签页回前台时都会走这里） */

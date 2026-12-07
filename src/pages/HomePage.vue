@@ -232,9 +232,11 @@ const goRegister = () => router.push('/user/register')
 
 // 分类与标签
 const categoryList = ref<string[]>([])
-const tagList = ref<string[]>([])
+const tagList = ref<string[]>(canHydrate ? [...cachedFeed!.tagList] : [])
 const activeCategory = ref<string>(canHydrate ? cachedFeed!.category : 'all')
-const selectedTagMap = ref<boolean[]>(canHydrate ? [...cachedFeed!.tags] : [])
+const selectedTagMap = ref<boolean[]>(
+  tagList.value.map((tag) => canHydrate && cachedFeed!.tags.includes(tag)),
+)
 
 /** 是否带了搜索/筛选条件（决定区块标题是"最新上传"还是"搜索结果"） */
 const isFiltering = computed(
@@ -291,10 +293,9 @@ const loadTagCategory = async () => {
     if (res.data.code === 0 && res.data.data) {
       categoryList.value = res.data.data.categoryList ?? []
       tagList.value = res.data.data.tagList ?? []
-      // 返回首页时保留上次已选标签；标签顺序以后端返回为准，按索引回填
-      selectedTagMap.value = tagList.value.map((_, index) =>
-        canHydrate ? (cachedFeed!.tags[index] ?? false) : false,
-      )
+      // 返回首页时保留上次已选标签；按名字回填，后端标签顺序或数量变了也不会勾错位
+      const savedTags = new Set(canHydrate ? cachedFeed!.tags : [])
+      selectedTagMap.value = tagList.value.map((tag) => savedTags.has(tag))
     }
   } catch {
     // 标签分类加载失败不影响主流程
@@ -467,7 +468,8 @@ onBeforeUnmount(() => {
   saveHomeFeed({
     searchText: searchParams.searchText,
     category: activeCategory.value,
-    tags: [...selectedTagMap.value],
+    tagList: [...tagList.value],
+    tags: tagList.value.filter((_, index) => selectedTagMap.value[index]),
     page: page.value,
     dataList: [...dataList.value],
     total: total.value,

@@ -2,14 +2,14 @@
   <div class="picture-detail-page">
     <!-- 移动端返回条 -->
     <div class="mobile-back">
-      <button type="button" class="mobile-back-btn" aria-label="返回" @click="goBack">
+      <button v-if="canGoBack" type="button" class="mobile-back-btn" aria-label="返回" @click="goBack">
         <ArrowLeftOutlined />
       </button>
       <span class="mobile-back-title">{{ picture.name || '图片详情' }}</span>
     </div>
 
     <!-- 桌面端返回：同一个 goBack，有站内来源就后退并恢复滚动位置 -->
-    <button type="button" class="desktop-back" @click="goBack">
+    <button v-if="canGoBack" type="button" class="desktop-back" @click="goBack">
       <ArrowLeftOutlined />
       返回
     </button>
@@ -253,6 +253,7 @@ import AiImageEditModal from '@/components/AiImageEditModal.vue'
 import SharePictureModal from '@/components/SharePictureModal.vue'
 import MobileActionBar from '@/components/mobile/MobileActionBar.vue'
 import { useMobile } from '@/composables/useMobile'
+import { hasInAppHistory } from '@/utils/navSession'
 
 const route = useRoute()
 const router = useRouter()
@@ -329,9 +330,15 @@ const doDownload = () => {
   }
 }
 
-/** 移动端返回条：有站内来源就回退，直接打开链接则回图片所属列表 */
+/**
+ * 有没有站内来源可退回。history.state 会跨刷新保留，光看 back 会让刷新后的详情页
+ * 还留着返回箭头，点下去回到一个数据已经没了的首页（并被钳到页底），所以再叠一层会话判据。
+ */
+const canGoBack = computed(() => !!window.history.state?.back && hasInAppHistory())
+
+/** 返回：有站内来源就后退并恢复滚动位置，直接打开链接则回图片所属列表 */
 const goBack = () => {
-  if (window.history.state?.back) {
+  if (canGoBack.value) {
     router.back()
     return
   }
