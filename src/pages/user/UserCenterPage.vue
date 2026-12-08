@@ -90,7 +90,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
 import { message } from 'ant-design-vue'
 import dayjs from 'dayjs'
-import { editUser, uploadAvatar } from '@/api/userController'
+import { editUser } from '@/api/userController'
 import { useLoginUserStore } from '@/stores/useLoginUserStore'
 import AvatarCropperModal from '@/components/AvatarCropperModal.vue'
 
@@ -169,18 +169,10 @@ const fillForm = () => {
 const handleSubmit = async () => {
   saving.value = true
   try {
-    // 有待上传的本地图片：先传 COS 拿到 URL，再随表单一起保存
-    let avatarUrl = editForm.userAvatar
-    if (pendingAvatarFile.value) {
-      const uploadRes = await uploadAvatar(pendingAvatarFile.value)
-      if (uploadRes.data.code !== 0 || !uploadRes.data.data) {
-        message.error('头像上传失败：' + uploadRes.data.message)
-        return
-      }
-      avatarUrl = uploadRes.data.data
-    }
-    const res = await editUser({ ...editForm, userAvatar: avatarUrl })
+    // 资料和头像一次请求提交：后端先校验资料再上传头像，保存失败不会在 COS 留下孤儿文件
+    const res = await editUser(editForm, pendingAvatarFile.value ?? undefined)
     if (res.data.code === 0) {
+      const avatarUrl = res.data.data
       message.success('保存成功')
       editForm.userAvatar = avatarUrl
       clearPendingAvatar()

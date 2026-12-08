@@ -50,16 +50,14 @@ export async function updateUser(body: API.UserUpdateRequest) {
   return request.post<API.BaseResponse<boolean>>('/user/update', body)
 }
 
-/** 编辑个人信息（登录用户改自己）POST /user/edit */
-export async function editUser(body: API.UserEditRequest) {
-  return request.post<API.BaseResponse<boolean>>('/user/edit', body)
-}
-
-/** 上传用户头像（需登录，返回完整图片 URL）POST /user/avatar/upload */
-export async function uploadAvatar(file: File) {
+/** 编辑个人信息（登录用户改自己，可同时上传新头像）POST /user/edit，返回生效的头像 URL */
+export async function editUser(body: API.UserEditRequest, file?: File) {
   const formData = new FormData()
-  formData.append('file', file)
-  return request.post<API.BaseResponse<string>>('/user/avatar/upload', formData)
+  formData.append('user', new Blob([JSON.stringify(body)], { type: 'application/json' }))
+  if (file) {
+    formData.append('file', file)
+  }
+  return request.post<API.BaseResponse<string>>('/user/edit', formData)
 }
 
 /** 分页获取用户列表（仅管理员）POST /user/list/page/vo */
